@@ -67,6 +67,15 @@ function AppIcon({ name }: { name: IconName }) {
   };
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{paths[name]}</svg>;
 }
+function HomeIcon({name}: {name: "eye" | "history" | "bell" | "tag" | "grid" | "receipt"}) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {name === "eye" ? <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></> : name === "history" ? <><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></> : name === "bell" ? <><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5l-2 3ZM10 21h4M12 2v2"/></> : name === "tag" ? <><path d="m3 3 9 0 9 9-9 9-9-9V3Z"/><circle cx="7.5" cy="7.5" r="1"/></> : name === "grid" ? <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></> : <><path d="M5 2 7 4l2-2 3 2 3-2 2 2 2-2v20l-2-2-2 2-3-2-3 2-2-2-2 2V2Z"/><path d="M9 8h6M9 12h6M9 16h4"/></>}
+  </svg>;
+}
+function greeting() {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", {hour: "2-digit", hourCycle: "h23", timeZone: "Africa/Lagos"}).format(new Date()));
+  return hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
+}
 const services: { name: Service; icon: ReactNode; detail: string }[] = [
   { name: "Data", icon: <AppIcon name="data"/>, detail: "Stay connected" },
   { name: "Airtime", icon: <AppIcon name="airtime"/>, detail: "Top up your line" },
@@ -555,7 +564,7 @@ function AccountSheet({title, busy, onClose, children}: {
 }
 
 export default function BrandSubCustomerDashboard(props: Props) {
-  const [accountSheet, setAccountSheet] = useState<"profile" | "password" | "pin" | null>(null);
+  const [accountSheet, setAccountSheet] = useState<"profile" | "password" | "pin" | "notifications" | null>(null);
   const [sheetBusy, setSheetBusy] = useState(false);
   const [profileName, setProfileName] = useState<string | null>(null);
   const customerName = profileName ?? props.customerName;
@@ -689,19 +698,18 @@ export default function BrandSubCustomerDashboard(props: Props) {
     <>
       <section className="cd-wallet">
         <div className="cd-between">
-          <span>Available Balance</span>
-          <button type="button" onClick={() => setHidden(!hidden)} aria-label={hidden ? "Show balance" : "Hide balance"}>
-            {hidden ? "Show" : "Hide"}
+          <span>Wallet Balance</span>
+          <button type="button" onClick={() => setHidden(!hidden)} aria-pressed={hidden} aria-label={hidden ? "Show balance" : "Hide balance"}>
+            <HomeIcon name="eye"/>
           </button>
         </div>
         <strong aria-live="polite">{hidden ? "••••••" : walletBalance}</strong>
-        <p>{walletNotice}</p>
-        {wallet && <p>Status: {wallet.status === "not_created" ? "Not set up" : wallet.status}</p>}
+        {wallet && wallet.status !== "active" && <p>{walletNotice}</p>}
         <div className="cd-wallet-actions">
           <button type="button" disabled={walletBusy || props.busy} aria-expanded={fundingOpen} onClick={() => setFundingOpen((value) => !value)}>
             {fundingOpen ? "Close Funding" : "＋ Add Money"}
           </button>
-          <button type="button" disabled={walletBusy} onClick={() => void refreshWallet(false)}>Refresh Balance</button>
+          <button type="button" onClick={() => { go("wallet"); requestAnimationFrame(() => document.getElementById("cd-wallet-history")?.scrollIntoView({behavior: "auto", block: "start"})); }}><HomeIcon name="history"/> History</button>
         </div>
       </section>
       {fundingOpen && (
@@ -725,23 +733,22 @@ export default function BrandSubCustomerDashboard(props: Props) {
   />;
 
   return (
-    <div className="cd-root" style={theme} data-mode={props.appearance ?? "light"}>
+    <div className={`cd-root${!service && tab === "home" ? " cd-home-view" : ""}`} style={theme} data-mode={props.appearance ?? "light"}>
       <style>{`
         .cd-root .cd-service-icon svg { display:block; width:29px; height:29px; }
         .cd-root .cd-bottom button > span { display:grid; place-items:center; width:30px; height:30px; }
         .cd-root .cd-bottom svg { display:block; width:26px; height:26px; }
       `}</style>
       <div className="cd-shell">
-        <header className="cd-header">
-          <button className="cd-brand" onClick={() => go("home")} aria-label="Go to home">
-            <span className="cd-logo">
-              {props.logoUrl && props.logoUrl !== failedLogo
-                ? <img src={props.logoUrl} alt="" onError={() => setFailedLogo(props.logoUrl)} />
-                : props.businessName.slice(0, 1).toUpperCase()}
-            </span>
-            <span><strong>{props.businessName}</strong><small>Powered by BrandSub</small></span>
-          </button>
-          <button className="cd-avatar" onClick={() => go("profile")} aria-label="Open profile">{customerName.slice(0, 1).toUpperCase()}</button>
+        <header className={`cd-header${!service && tab === "home" ? " cd-header-home" : ""}`}>
+          {!service && tab === "home" ? <>
+            <button className="cd-home-avatar" onClick={() => go("profile")} aria-label="Open profile">{customerName.slice(0, 1).toUpperCase()}</button>
+            <div className="cd-home-welcome"><small>{greeting()}</small><strong>Welcome</strong></div>
+            <button className="cd-home-bell" aria-label="Open notifications" onClick={() => setAccountSheet("notifications")}><HomeIcon name="bell"/></button>
+          </> : <>
+            <button className="cd-brand" onClick={() => go("home")} aria-label="Go to home"><span className="cd-logo">{props.logoUrl && props.logoUrl !== failedLogo ? <img src={props.logoUrl} alt="" onError={() => setFailedLogo(props.logoUrl)}/> : props.businessName.slice(0,1).toUpperCase()}</span><span><strong>{props.businessName}</strong><small>Powered by BrandSub</small></span></button>
+            <button className="cd-avatar" onClick={() => go("profile")} aria-label="Open profile">{customerName.slice(0,1).toUpperCase()}</button>
+          </>}
         </header>
 
         <main className="cd-content">
@@ -819,21 +826,20 @@ export default function BrandSubCustomerDashboard(props: Props) {
           ) : (
             <>
               {tab === "home" && <>
-                <div className="cd-heading"><small>YOUR EVERYDAY ESSENTIALS</small><h1>Hello, {customerName.split(" ")[0]}</h1><p>Welcome to {props.businessName}.</p></div>
                 {walletCard}
-                <section className="cd-announcement"><span aria-hidden="true">✦</span><div><strong>Your account is ready</strong><p>Explore services from your provider.</p></div></section>
+                <section className="cd-announcement"><span aria-hidden="true"><HomeIcon name="tag"/></span><div><strong>Airtime, data and everyday payments</strong><p>Services from {props.businessName}</p></div></section>
                 <section>
-                  <div className="cd-section-title"><h2>Quick Actions</h2><span>Everyday services</span></div>
-                  <div className="cd-services">{services.map((s) => <button key={s.name} onClick={() => open(s.name)}><span className="cd-service-icon" aria-hidden="true">{s.icon}</span><strong>{s.name}</strong><small>{catalogLoading ? "Loading…" : catalogError ? "Unavailable" : serviceEnabled(s.name) ? s.detail : "Not enabled"}</small></button>)}</div>
+                  <div className="cd-section-title"><h2><HomeIcon name="grid"/> Quick Actions</h2></div>
+                  <div className="cd-services">{services.map((s) => <button key={s.name} onClick={() => open(s.name)}><span className="cd-service-icon" aria-hidden="true">{s.icon}</span><strong>{s.name === "Data" ? "Buy Data" : s.name}</strong><small>{catalogLoading ? "Loading…" : catalogError ? "Unavailable" : serviceEnabled(s.name) ? s.detail : "Not enabled"}</small></button>)}</div>
                 </section>
-                <section className="cd-card"><div className="cd-section-title"><h2>Recent Activity</h2><button className="cd-link" onClick={() => go("wallet")}>View history →</button></div>{history(true)}</section>
+                <section className="cd-home-transactions"><div className="cd-section-title"><h2><HomeIcon name="receipt"/> Recent Transactions</h2><button className="cd-link" onClick={() => go("wallet")}>See All</button></div><div className="cd-home-history">{history(true)}</div></section>
               </>}
 
               {tab === "wallet" && <>
                 <div className="cd-heading"><small>YOUR ACCOUNT</small><h1>Wallet</h1><p>Your wallet with {props.businessName}.</p></div>
                 {walletCard}
                 {wallet?.status === "not_created" && <section className="cd-card"><h2>Set up your wallet</h2><p>This creates your wallet account with {props.businessName}. No payment is collected.</p><button className="cd-primary" disabled={walletBusy} onClick={() => void refreshWallet(true)}>Set Up Wallet</button></section>}
-                <section className="cd-card">{history()}</section>
+                <section id="cd-wallet-history" className="cd-card"><div className="cd-section-title"><h2>Wallet activity</h2><button className="cd-link" disabled={walletBusy} onClick={() => void refreshWallet(false)}>Refresh Balance</button></div>{history()}</section>
               </>}
 
               {tab === "rewards" && <>
@@ -859,7 +865,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
                   <button type="button" className="cd-account-row" onClick={() => setAccountSheet("password")}><span className="cd-account-row-icon" aria-hidden="true">•••</span><span><strong>Change Password</strong><small>Update your login password</small></span><span aria-hidden="true">›</span></button>
                 </section>
                 <section className="cd-card"><h2>Security</h2><div className="cd-setting"><div><strong>Fingerprint / Passkey</strong><p>Biometric sign-in is not available yet.</p></div><span className="cd-badge">Not enabled</span></div></section>
-                {accountSheet && <AccountSheet title={accountSheet === "profile" ? "Edit Profile" : accountSheet === "password" ? "Change Password" : "Transaction PIN"} busy={sheetBusy} onClose={() => setAccountSheet(null)}>
+                {accountSheet && accountSheet !== "notifications" && <AccountSheet title={accountSheet === "profile" ? "Edit Profile" : accountSheet === "password" ? "Change Password" : "Transaction PIN"} busy={sheetBusy} onClose={() => setAccountSheet(null)}>
                   {accountSheet === "profile" && (props.loadProfile && props.saveProfile ? <ProfileEditor key={props.businessId} businessId={props.businessId} load={props.loadProfile} save={props.saveProfile} onSaved={setProfileName} onBusy={setSheetBusy}/> : <p>Profile editing is being connected.</p>)}
                   {accountSheet === "password" && (props.changePassword && props.requestPasswordCode ? <PasswordSettings change={props.changePassword} requestCode={props.requestPasswordCode} onBusy={setSheetBusy}/> : <p>Password settings are being connected.</p>)}
                   {accountSheet === "pin" && <div className="cd-empty"><h3>PIN setup is not enabled yet</h3><p>You will be able to set and change your transaction PIN when secure purchases are connected.</p></div>}
@@ -871,6 +877,8 @@ export default function BrandSubCustomerDashboard(props: Props) {
             </>
           )}
         </main>
+
+        {accountSheet === "notifications" && <AccountSheet title="Notifications" busy={false} onClose={() => setAccountSheet(null)}><div className="cd-empty"><h3>Notifications are coming soon</h3><p>You can view your completed wallet activity in History.</p></div></AccountSheet>}
 
         <nav className="cd-bottom" aria-label="Customer navigation">
           {([
