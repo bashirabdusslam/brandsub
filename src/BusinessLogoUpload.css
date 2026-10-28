@@ -1,0 +1,168 @@
+
+.bl-panel {
+  background: white;
+  border: 1px solid #e7edf5;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+  color: #17233b;
+}
+
+.bl-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.bl-heading h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+}
+
+.bl-heading p,
+.bl-help {
+  color: #718099;
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+.bl-private-badge {
+  color: #1d4ed8;
+  background: #eff6ff;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.bl-content {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  margin-top: 24px;
+}
+
+.bl-preview {
+  height: 190px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.bl-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.bl-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #94a3b8;
+}
+
+.bl-placeholder span {
+  font-size: 56px;
+  font-weight: 800;
+}
+
+.bl-placeholder small {
+  font-size: 12px;
+}
+
+.bl-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.bl-controls label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bl-controls input {
+  border: 1px solid #dbe3f0;
+  padding: 12px;
+  border-radius: 10px;
+  color: #17233b;
+  background: white;
+  max-width: 100%;
+}
+
+.bl-selected {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.bl-selected span {
+  color: #64748b;
+}
+
+.bl-upload,
+.bl-refresh {
+  border-radius: 10px;
+  padding: 13px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.bl-upload {
+  background: #2563eb;
+  color: white;
+  border: none;
+}
+
+.bl-refresh {
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+}
+
+.bl-upload:disabled,
+.bl-refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.bl-error,
+.bl-success {
+  margin-top: 18px;
+  border-radius: 10px;
+  padding: 13px;
+  font-size: 13px;
+}
+
+.bl-error {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.bl-success {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+@media (max-width: 600px) {
+  .bl-content {
+    grid-template-columns: 1fr;
+  }
+
+  .bl-preview {
+    width: 190px;
+    max-width: 100%;
+    margin: auto;
+  }
+}

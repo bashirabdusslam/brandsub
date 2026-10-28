@@ -1,0 +1,907 @@
+
+/* =========================================
+   BRANDSUB CUSTOMER APP - MOBILE DESIGN
+   ========================================= */
+
+.cu-outer {
+  --cu-primary: #0808f5;
+  --cu-secondary: #101f42;
+  color: #172033;
+  width: 100%;
+}
+
+.cu-outer * {
+  box-sizing: border-box;
+}
+
+.cu-preview-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.cu-preview-info strong {
+  font-size: 19px;
+}
+
+.cu-preview-info p {
+  color: #64748b;
+  font-size: 13px;
+  margin: 5px 0 0;
+}
+
+.cu-preview-info button {
+  padding: 10px 15px;
+  border: 1px solid #cbd5e1;
+  background: white;
+  color: #172033;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+/* MOBILE APP CONTAINER */
+
+.cu-app {
+  max-width: 480px;
+  min-height: 730px;
+  height: min(820px, 85vh);
+  margin: 0 auto;
+  background: #f6f7fb;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 12px 35px rgba(15, 23, 42, 0.10);
+}
+
+.cu-scroll {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+
+.cu-loading {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 30px;
+  color: #64748b;
+}
+
+.cu-error {
+  color: #b91c1c;
+}
+
+/* HOME HEADER */
+
+.cu-home-header {
+  background: var(--cu-primary);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 25px 22px 35px;
+}
+
+.cu-home-user {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.cu-logo {
+  width: 55px;
+  height: 55px;
+  flex: 0 0 auto;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.22);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+  font-weight: 800;
+  overflow: hidden;
+}
+
+.cu-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cu-home-user p {
+  margin: 0 0 5px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.cu-home-user h2 {
+  margin: 0;
+  font-size: 22px;
+  color: white;
+  overflow-wrap: anywhere;
+}
+
+.cu-bell {
+  font-size: 26px;
+  display: grid;
+  place-items: center;
+  height: 45px;
+  width: 45px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.cu-home-content {
+  background: #f6f7fb;
+  border-radius: 30px 30px 0 0;
+  margin-top: -15px;
+  padding: 23px 20px 40px;
+  position: relative;
+}
+
+/* WALLET BALANCE */
+
+.cu-balance-card {
+  border-radius: 25px;
+  padding: 25px;
+  background: var(--cu-primary);
+  color: white;
+  box-shadow: 0 10px 25px rgba(31, 41, 225, 0.17);
+}
+
+.cu-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.cu-between > span {
+  font-size: 15px;
+  opacity: 0.88;
+}
+
+.cu-eye {
+  border: 0;
+  background: transparent;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.cu-balance {
+  display: block;
+  margin: 23px 0 26px;
+  font-size: 31px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.cu-wallet-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.cu-wallet-actions button {
+  flex: 1;
+  padding: 13px 9px;
+  background: rgba(255, 255, 255, 0.17);
+  color: white;
+  border: 0;
+  border-radius: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.cu-wallet-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cu-balance-card small {
+  display: block;
+  opacity: 0.7;
+  font-size: 10px;
+  margin-top: 12px;
+}
+
+/* ANNOUNCEMENT */
+
+.cu-announcement {
+  margin-top: 23px;
+  padding: 20px 17px;
+  background: #eaf8f4;
+  border: 1px solid #d1f1e8;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cu-announcement > span {
+  color: #10b981;
+  font-size: 28px;
+}
+
+.cu-announcement strong {
+  font-size: 14px;
+}
+
+.cu-announcement p {
+  margin: 5px 0 0;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* HOME SECTIONS */
+
+.cu-section {
+  margin-top: 29px;
+}
+
+.cu-section h3 {
+  font-size: 18px;
+  margin: 0 0 19px;
+}
+
+.cu-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cu-quick-action {
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+  color: #1e293b;
+  font-size: 12px;
+  min-width: 0;
+  text-align: center;
+}
+
+.cu-quick-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cu-quick-icon {
+  width: 59px;
+  height: 59px;
+  background: #e5e7ff;
+  border-radius: 17px;
+  color: var(--cu-primary);
+  display: grid;
+  place-items: center;
+  font-size: 29px;
+  font-weight: 800;
+}
+
+.cu-green {
+  color: #10b981;
+  background: #e3f6ef;
+}
+
+.cu-text-button {
+  color: var(--cu-primary);
+  background: transparent;
+  border: 0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cu-empty {
+  padding: 35px 18px;
+  background: white;
+  border-radius: 18px;
+  border: 1px solid #edf0f5;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 8px;
+  color: #64748b;
+}
+
+.cu-empty > span {
+  font-size: 29px;
+  color: #a5b4fc;
+}
+
+.cu-empty strong {
+  color: #334155;
+  font-size: 14px;
+}
+
+.cu-empty p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* BOTTOM NAVIGATION */
+
+.cu-bottom-nav {
+  flex: 0 0 auto;
+  background: white;
+  border-top: 1px solid #e2e8f0;
+  padding: 11px 8px 14px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cu-nav-item {
+  background: transparent;
+  border: 0;
+  color: #94a3b8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 4px 0;
+  font-size: 11px;
+}
+
+.cu-nav-icon {
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.cu-nav-active {
+  color: var(--cu-primary);
+  font-weight: 800;
+}
+
+.cu-nav-active::before {
+  content: "";
+  height: 3px;
+  width: 27px;
+  border-radius: 10px;
+  background: var(--cu-primary);
+  margin-bottom: 2px;
+}
+
+/* BILL PAYMENTS */
+
+.cu-bill-header {
+  background: var(--cu-primary);
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px;
+}
+
+.cu-bill-header h2 {
+  margin: 0;
+  color: white;
+  font-size: 21px;
+}
+
+.cu-bill-header button {
+  border: 0;
+  background: transparent;
+  color: white;
+  font-size: 27px;
+  cursor: pointer;
+}
+
+.cu-bill-header > span {
+  width: 22px;
+}
+
+.cu-bill-tabs {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  background: white;
+  border-radius: 22px 22px 0 0;
+  padding: 18px 10px 0;
+  margin-top: -6px;
+  overflow-x: auto;
+}
+
+.cu-bill-tab {
+  border: 0;
+  background: white;
+  color: #94a3b8;
+  min-width: 75px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 7px;
+  padding: 7px 3px 17px;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+
+.cu-bill-tab span {
+  font-size: 23px;
+}
+
+.cu-bill-active {
+  color: var(--cu-primary);
+  border-bottom-color: var(--cu-primary);
+  font-weight: 700;
+}
+
+.cu-bill-content {
+  padding: 21px 18px 40px;
+}
+
+.cu-form-card {
+  background: white;
+  border-radius: 20px;
+  border: 1px solid #eef0f4;
+  box-shadow: 0 5px 17px rgba(15, 23, 42, 0.03);
+  padding: 22px;
+  margin-bottom: 16px;
+}
+
+.cu-form-card h3 {
+  font-size: 17px;
+  margin: 0 0 19px;
+}
+
+.cu-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.cu-chip {
+  padding: 11px 14px;
+  background: #f4f6fa;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cu-chip-active {
+  background: var(--cu-primary);
+  border-color: var(--cu-primary);
+  color: white;
+  box-shadow: 0 6px 14px rgba(31, 41, 225, 0.12);
+}
+
+.cu-type-grid {
+  display: flex;
+  gap: 5px;
+  background: #f0f3f9;
+  padding: 5px;
+  border-radius: 11px;
+}
+
+.cu-type {
+  flex: 1;
+  padding: 11px 5px;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.cu-type-active {
+  background: var(--cu-primary);
+  color: white;
+  font-weight: 700;
+}
+
+.cu-label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.cu-label input,
+.cu-label select {
+  width: 100%;
+  padding: 15px 13px;
+  border: 1px solid #edf0f5;
+  background: #f1f4f9;
+  color: #334155;
+  border-radius: 12px;
+  font-size: 13px;
+  outline-color: var(--cu-primary);
+}
+
+.cu-label input::placeholder {
+  color: #94a3b8;
+}
+
+.cu-unavailable {
+  background: #f1f4f9;
+  padding: 22px;
+  text-align: center;
+  color: #94a3b8;
+  border-radius: 12px;
+  font-weight: 400;
+}
+
+.cu-selection {
+  background: #eef2ff;
+  border-radius: 12px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cu-selection strong {
+  color: #172033;
+}
+
+.cu-selection span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.cu-selection b {
+  color: var(--cu-primary);
+  font-size: 19px;
+}
+
+.cu-info {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.7;
+}
+
+.cu-field-heading {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cu-amount-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.cu-amount-grid button {
+  padding: 13px 6px;
+  border: 1px solid #dbe1e9;
+  color: #334155;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  background: white;
+}
+
+.cu-purchase-area {
+  margin-top: 25px;
+}
+
+.cu-purchase-button {
+  width: 100%;
+  border: 0;
+  border-radius: 13px;
+  padding: 17px;
+  color: white;
+  background: var(--cu-primary);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.cu-purchase-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cu-purchase-area p {
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* WALLET / REWARDS / PROFILE */
+
+.cu-other-page {
+  padding: 20px 17px 35px;
+}
+
+.cu-page-title {
+  font-size: 21px;
+  font-weight: 700;
+  margin: 0 0 23px;
+  text-align: center;
+}
+
+.cu-white-card {
+  background: white;
+  padding: 18px;
+  border: 1px solid #edf0f5;
+  border-radius: 16px;
+}
+
+.cu-white-card p {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.cu-white-card h3 {
+  font-size: 15px;
+  margin: 0 0 16px;
+}
+
+.cu-reward-tabs {
+  display: flex;
+  justify-content: space-around;
+  gap: 10px;
+  color: #94a3b8;
+  font-size: 12px;
+  margin-bottom: 18px;
+}
+
+.cu-reward-tabs span {
+  padding: 8px 2px;
+}
+
+.cu-reward-selected {
+  color: var(--cu-primary);
+  font-weight: 700;
+  border-bottom: 2px solid var(--cu-primary);
+}
+
+.cu-referral-card {
+  padding: 23px;
+  border-radius: 17px;
+  background: var(--cu-primary);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.cu-referral-icon {
+  font-size: 27px;
+}
+
+.cu-referral-card p {
+  font-size: 13px;
+  margin: 0;
+}
+
+.cu-referral-card strong {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  padding: 13px 22px;
+}
+
+.cu-referral-card small {
+  opacity: 0.78;
+}
+
+.cu-reward-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 20px;
+}
+
+.cu-reward-stats > div {
+  background: white;
+  border: 1px solid #edf0f5;
+  border-radius: 11px;
+  padding: 14px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: center;
+  text-align: center;
+}
+
+.cu-reward-stats strong {
+  color: var(--cu-primary);
+}
+
+.cu-reward-stats span {
+  font-size: 9px;
+  color: #64748b;
+}
+
+.cu-profile-card {
+  background: var(--cu-primary);
+  color: white;
+  border-radius: 14px;
+  padding: 19px;
+  margin-bottom: 20px;
+}
+
+.cu-profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cu-profile-heading strong,
+.cu-profile-heading span {
+  display: block;
+}
+
+.cu-profile-heading span {
+  font-size: 11px;
+  opacity: 0.78;
+  margin-top: 5px;
+}
+
+.cu-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.cu-profile-stats > div {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 9px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: center;
+}
+
+.cu-profile-stats span {
+  font-size: 10px;
+}
+
+.cu-profile-stats strong {
+  font-size: 13px;
+}
+
+.cu-menu-card {
+  margin-bottom: 14px;
+}
+
+.cu-menu-card > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid #f1f5f9;
+  font-size: 13px;
+}
+
+.cu-menu-card > div span {
+  color: #94a3b8;
+  font-size: 10px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .cu-app {
+    width: 100%;
+    max-width: 100%;
+    height: 82vh;
+    min-height: 600px;
+    border-radius: 12px;
+  }
+
+  .cu-form-card {
+    padding: 17px;
+  }
+
+  .cu-quick-grid {
+    gap: 5px;
+  }
+
+  .cu-quick-icon {
+    width: 53px;
+    height: 53px;
+  }
+
+  .cu-balance-card {
+    padding: 21px;
+  }
+}
+
+
+/* =========================================
+   BRANDSUB PRIMARY / SECONDARY COLOR FIX
+   ========================================= */
+
+/* Secondary Color: App Headers */
+
+.cu-home-header,
+.cu-bill-header {
+  background: var(--cu-secondary);
+  color: #ffffff;
+}
+
+/* Primary Color: Wallet Balance */
+
+.cu-balance-card {
+  background: var(--cu-primary);
+  color: #ffffff;
+}
+
+/* Primary Color: Buttons */
+
+.cu-chip-active,
+.cu-type-active,
+.cu-purchase-button {
+  background: var(--cu-primary);
+  border-color: var(--cu-primary);
+  color: #ffffff;
+}
+
+/* Primary Color: Navigation */
+
+.cu-nav-active {
+  color: var(--cu-primary);
+}
+
+.cu-nav-active::before {
+  background: var(--cu-primary);
+}
+
+/* Primary Color: Bill Payments Tabs */
+
+.cu-bill-active {
+  color: var(--cu-primary);
+  border-bottom-color: var(--cu-primary);
+}
+
+/* Secondary Color: Profile Header */
+
+.cu-profile-card {
+  background: var(--cu-secondary);
+  color: #ffffff;
+}
+
+/* Primary Color: Rewards Card */
+
+.cu-referral-card {
+  background: var(--cu-primary);
+  color: #ffffff;
+}
+
+/* Secondary Color: Brand Logo Background */
+
+.cu-logo {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Primary Color: Selected Amount / Plan */
+
+.cu-selection b,
+.cu-text-button {
+  color: var(--cu-primary);
+}

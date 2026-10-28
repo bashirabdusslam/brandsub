@@ -1,0 +1,887 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import "./BrandSubCustomerDashboard.css";
+import { parseWallet, formatKobo } from "./BrandSubWallet";
+import type { WalletOverview } from "./BrandSubWallet";
+
+type Bank = "9PSB" | "SAFEHAVEN" | "PROVIDUS";
+type BankAccount = {
+  bank_code: Bank;
+  account_number: string;
+  account_name: string;
+  bank_name: string;
+};
+
+type Props = {
+  businessId: string;
+  loadCatalog: () => Promise<unknown>;
+  loadWallet: (initialize: boolean) => Promise<unknown>;
+  loadBankAccounts: () => Promise<unknown>;
+  createBankAccount: (bank: Bank) => Promise<unknown>;
+  loadTransactions?: (offset: number, limit: number) => Promise<unknown>;
+  loadProfile?: () => Promise<unknown>;
+  saveProfile?: (name: string, phone: string) => Promise<unknown>;
+  changePassword?: (password: string, nonce?: string) => Promise<{ reauthenticationRequired: boolean }>;
+  requestPasswordCode?: () => Promise<void>;
+  customerName: string;
+  email: string;
+  businessName: string;
+  logoUrl: string | null;
+  primaryColor: string;
+  secondaryColor: string;
+  busy: boolean;
+  onLogout: () => Promise<void>;
+  appearance?: "light" | "dark";
+  onAppearanceChange?: (mode: "light" | "dark") => void;
+};
+
+type Tab = "home" | "wallet" | "rewards" | "profile";
+type Service = "Data" | "Airtime" | "Cable TV" | "Electricity";
+type Plan = {
+  id: string;
+  network_code: string;
+  plan_name: string;
+  plan_type: string;
+  validity: string | null;
+  selling_price: string;
+};
+type Catalog = {
+  business_id: string;
+  services: { service_code: string; is_enabled: boolean }[];
+  plans: Plan[];
+};
+
+const banks: Bank[] = ["9PSB", "SAFEHAVEN", "PROVIDUS"];
+const networks = ["MTN", "Glo", "Airtel", "9mobile"];
+type IconName = "data" | "airtime" | "cable" | "electricity" | "home" | "wallet" | "rewards" | "profile";
+function AppIcon({ name }: { name: IconName }) {
+  const paths: Record<IconName, ReactNode> = {
+    data: <><rect x="6.5" y="2" width="11" height="20" rx="2"/><path d="M10 18.5h4"/></>,
+    airtime: <path d="M6.5 3H3.7A1.7 1.7 0 0 0 2 4.9C2.9 14 10 21.1 19.1 22a1.7 1.7 0 0 0 1.9-1.7v-2.8a1 1 0 0 0-.8-1l-4-1a1 1 0 0 0-1 .3l-1.7 1.7a16 16 0 0 1-7-7L8.2 8a1 1 0 0 0 .3-1l-1-3.2a1 1 0 0 0-1-.8Z" fill="currentColor" stroke="none"/>,
+    cable: <><rect x="2" y="4" width="20" height="14" rx="1.5"/><path d="M8 22h8M12 18v4"/></>,
+    electricity: <path d="m13.5 1-9 13H11l-1 9L20 9h-7l.5-8Z" fill="currentColor" stroke="none"/>,
+    home: <path d="m2 11 10-9 10 9h-3v11h-5v-7h-4v7H5V11Z" fill="currentColor" stroke="none"/>,
+    wallet: <><path d="M20 8V4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h16V8H5a2 2 0 0 1 0-4"/><path d="M15 11h7v7h-7a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z"/><circle cx="17" cy="14.5" r=".8" fill="currentColor" stroke="none"/></>,
+    rewards: <><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v9h14v-9M12 8v14M12 8H8a3 3 0 1 1 3-3l1 3Zm0 0h4a3 3 0 1 0-3-3l-1 3Z"/></>,
+    profile: <><circle cx="12" cy="6.5" r="3.5"/><path d="M4 22v-3a8 6 0 0 1 16 0v3H4Z"/></>,
+  };
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{paths[name]}</svg>;
+}
+const services: { name: Service; icon: ReactNode; detail: string }[] = [
+  { name: "Data", icon: <AppIcon name="data"/>, detail: "Stay connected" },
+  { name: "Airtime", icon: <AppIcon name="airtime"/>, detail: "Top up your line" },
+  { name: "Cable TV", icon: <AppIcon name="cable"/>, detail: "Your entertainment" },
+  { name: "Electricity", icon: <AppIcon name="electricity"/>, detail: "Power your home" },
+];
+const serviceCodes: Record<Service, string> = {
+  Data: "data",
+  Airtime: "airtime",
+  "Cable TV": "cable",
+  Electricity: "electricity",
+};
+
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+function message(error: unknown) {
+  return error instanceof Error ? error.message : "Please try again.";
+}
+function parseBank(value: unknown): BankAccount {
+  if (
+    !record(value) ||
+    !banks.includes(value.bank_code as Bank) ||
+    typeof value.account_number !== "string" ||
+    !/^[0-9]{10}$/.test(value.account_number) ||
+    typeof value.account_name !== "string" ||
+    !value.account_name.trim() ||
+    typeof value.bank_name !== "string" ||
+    !value.bank_name.trim()
+  ) {
+    throw new Error("Invalid bank account details.");
+  }
+  return {
+    bank_code: value.bank_code as Bank,
+    account_number: value.account_number,
+    account_name: value.account_name,
+    bank_name: value.bank_name,
+  };
+}
+function parseCatalog(value: unknown, businessId: string): Catalog {
+  if (
+    !record(value) ||
+    value.business_id !== businessId ||
+    !Array.isArray(value.services) ||
+    !Array.isArray(value.plans)
+  ) {
+    throw new Error("Catalogue verification failed.");
+  }
+  if (
+    !value.services.every(
+      (s: unknown) =>
+        record(s) &&
+        typeof s.service_code === "string" &&
+        typeof s.is_enabled === "boolean",
+    ) ||
+    !value.plans.every(
+      (p: unknown) =>
+        record(p) &&
+        typeof p.id === "string" &&
+        typeof p.network_code === "string" &&
+        typeof p.plan_name === "string" &&
+        typeof p.plan_type === "string" &&
+        (p.validity === null || typeof p.validity === "string") &&
+        typeof p.selling_price === "string" &&
+        Number.isFinite(Number(p.selling_price)) &&
+        Number(p.selling_price) > 0,
+    )
+  ) {
+    throw new Error("Invalid catalogue details.");
+  }
+  return value as unknown as Catalog;
+}
+const money = (value: string) =>
+  new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+  }).format(Number(value));
+
+const color = (value: string, fallback: string) =>
+  /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+
+function foreground(hex: string) {
+  const rgb = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 > 0.179
+    ? "#101827"
+    : "#ffffff";
+}
+
+function BankFunding(props: {
+  businessId: string;
+  businessName: string;
+  busy: boolean;
+  loadBankAccounts: () => Promise<unknown>;
+  createBankAccount: (bank: Bank) => Promise<unknown>;
+  onRefreshBalance: () => void;
+}) {
+  const [accounts, setAccounts] = useState<BankAccount[]>([]);
+  const [selectedBank, setSelectedBank] = useState<Bank>("9PSB");
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const generation = useRef(0);
+  const lock = useRef(false);
+  const loadRef = useRef(props.loadBankAccounts);
+  loadRef.current = props.loadBankAccounts;
+
+  useEffect(() => {
+    const id = ++generation.current;
+    setLoading(true);
+    setLoadError("");
+    setError("");
+    setNotice("");
+    setAccounts([]);
+
+    void loadRef.current().then((value) => {
+      if (
+        !record(value) ||
+        value.business_id !== props.businessId ||
+        !Array.isArray(value.accounts)
+      ) {
+        throw new Error("Bank accounts verification failed.");
+      }
+
+      const active: BankAccount[] = [];
+      for (const item of value.accounts) {
+        if (!record(item) || typeof item.status !== "string") {
+          throw new Error("Invalid bank accounts response.");
+        }
+        if (item.status === "active" && banks.includes(item.bank_code as Bank)) {
+          active.push(parseBank(item));
+        }
+      }
+
+      if (id === generation.current) {
+        setAccounts(active);
+        if (active.length) setSelectedBank(active[0].bank_code);
+      }
+    }).catch((cause: unknown) => {
+      if (id === generation.current) setLoadError(message(cause));
+    }).finally(() => {
+      if (id === generation.current) setLoading(false);
+    });
+
+    return () => {
+      generation.current++;
+    };
+  }, [props.businessId, refresh]);
+
+  async function getAccount() {
+    if (lock.current || loading || loadError) return;
+    lock.current = true;
+    const id = generation.current;
+    const bank = selectedBank;
+    setCreating(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const result = await props.createBankAccount(bank);
+      if (id !== generation.current) return;
+
+      if (!record(result)) throw new Error("Invalid bank account response.");
+
+      if (result.success === true && result.status === "active") {
+        if (result.bank_code !== bank) {
+          throw new Error("Bank response does not match your selection.");
+        }
+        const account = parseBank(result);
+        setAccounts((current) => [
+          ...current.filter((item) => item.bank_code !== bank),
+          account,
+        ]);
+        setNotice("Your bank account is ready.");
+        return;
+      }
+
+      if (
+        typeof result.status === "string" &&
+        ["creating", "review", "failed", "disabled"].includes(result.status)
+      ) {
+        setNotice(
+          typeof result.message === "string"
+            ? result.message
+            : "Your bank account request requires review.",
+        );
+        return;
+      }
+
+      throw new Error(
+        typeof result.message === "string"
+          ? result.message
+          : "The server did not confirm a bank account.",
+      );
+    } catch (cause) {
+      if (id === generation.current) setError(message(cause));
+    } finally {
+      lock.current = false;
+      if (id === generation.current) setCreating(false);
+    }
+  }
+
+  const account = accounts.find((item) => item.bank_code === selectedBank);
+
+  async function copyAccount() {
+    if (!account) return;
+    try {
+      await navigator.clipboard.writeText(account.account_number);
+      setNotice("Account number copied.");
+    } catch {
+      setNotice("Select and copy the account number manually.");
+    }
+  }
+
+  return (
+    <section className="cd-card cd-fields" aria-label="Bank transfer funding">
+      <h2>Add Money by Bank Transfer</h2>
+      <p>Your bank account with {props.businessName}.</p>
+
+      {loading && <p role="status">Loading saved bank accounts…</p>}
+
+      {loadError && (
+        <div role="alert">
+          <p>{loadError}</p>
+          <button
+            type="button"
+            disabled={loading || creating}
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            Retry Loading Accounts
+          </button>
+        </div>
+      )}
+
+      <label>
+        Bank
+        <select
+          value={selectedBank}
+          disabled={loading || creating}
+          onChange={(event) => {
+            setSelectedBank(event.target.value as Bank);
+            setError("");
+            setNotice("");
+          }}
+        >
+          <option value="9PSB">9PSB</option>
+          <option value="SAFEHAVEN">Safehaven</option>
+          <option value="PROVIDUS">Providus</option>
+        </select>
+      </label>
+
+      {!loading && !loadError && (
+        account ? (
+          <>
+            <dl className="cd-details">
+              <div><dt>Bank</dt><dd>{account.bank_name}</dd></div>
+              <div><dt>Account name</dt><dd>{account.account_name}</dd></div>
+              <div>
+                <dt>Account number</dt>
+                <dd style={{ userSelect: "text" }}>{account.account_number}</dd>
+              </div>
+            </dl>
+            <button type="button" className="cd-primary" onClick={() => void copyAccount()}>
+              Copy Account Number
+            </button>
+            <p className="cd-muted">
+              Transfers are credited after verification. Applicable fees may
+              reduce the amount credited.
+            </p>
+            <button type="button" disabled={props.busy} onClick={props.onRefreshBalance}>
+              Refresh Balance
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="cd-primary"
+            disabled={creating || props.busy}
+            onClick={() => void getAccount()}
+          >
+            {creating ? "Please wait…" : "Get Bank Account"}
+          </button>
+        )
+      )}
+
+      {error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+    </section>
+  );
+}
+
+type Transaction = {
+  id: string; operation: "funding" | "purchase" | "refund";
+  amount_kobo: string; created_at: string; source: string;
+  reference: string; gross_kobo: string | null; fee_kobo: string | null;
+};
+function TransactionHistory({ businessId, loader, compact = false, refreshKey }: {
+  businessId: string; loader?: Props["loadTransactions"]; compact?: boolean; refreshKey: string;
+}) {
+  const [items, setItems] = useState<Transaction[]>([]);
+  const [offset, setOffset] = useState(0);
+  const [more, setMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const loaderRef = useRef(loader);
+  loaderRef.current = loader;
+  const connected = !!loader;
+  const limit = compact ? 5 : 20;
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true); setError(""); setItems([]); setMore(false); setSelected(null);
+    const load = loaderRef.current;
+    if (!load) { setLoading(false); return; }
+    void load(offset, limit).then(value => {
+      if (!record(value) || value.business_id !== businessId || !Array.isArray(value.items) || typeof value.has_more !== "boolean") throw new Error("Invalid history response.");
+      const validMoney = (v: unknown) => typeof v === "string" && /^-?\d+$/.test(v) && BigInt(v) <= 9000000000000000n && BigInt(v) >= -9000000000000000n;
+      if (!value.items.every((r: unknown) => record(r) && typeof r.id === "string" && ["funding", "purchase", "refund"].includes(String(r.operation)) && validMoney(r.amount_kobo) && typeof r.source === "string" && typeof r.reference === "string" && typeof r.created_at === "string" && Number.isFinite(Date.parse(r.created_at)) && (r.gross_kobo === null || validMoney(r.gross_kobo)) && (r.fee_kobo === null || validMoney(r.fee_kobo)))) throw new Error("Invalid transaction details.");
+      if (!cancelled) { setItems(value.items as Transaction[]); setMore(value.has_more); }
+    }).catch((cause: unknown) => { if (!cancelled) setError(message(cause)); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [businessId, connected, compact, offset, limit, retry, refreshKey]);
+  if (!connected) return <div className="cd-empty"><AppIcon name="wallet"/><h3>History is being connected</h3><p>Your wallet balance is available above.</p></div>;
+  return <div className="cd-history">
+    <div className="cd-section-title"><h2>{compact ? "Latest transactions" : "Transaction History"}</h2><button className="cd-link" disabled={loading} onClick={() => setRetry(v => v + 1)}>Refresh</button></div>
+    {loading ? <p role="status">Loading transactions…</p> : error ? <p role="alert">{error}</p> : items.length === 0 ? <div className="cd-empty"><AppIcon name="wallet"/><h3>{offset ? "No more transactions" : "No transactions yet"}</h3><p>Your completed wallet activity will appear here.</p></div> : items.map(item => <div className="cd-transaction" key={item.id}>
+      <button className="cd-transaction-button" aria-expanded={selected === item.id} onClick={() => setSelected(selected === item.id ? null : item.id)}>
+        <span className="cd-transaction-icon"><AppIcon name={item.operation === "purchase" ? "airtime" : "wallet"}/></span>
+        <span className="cd-transaction-description"><strong>{item.operation === "funding" ? "Wallet funding" : item.operation === "refund" ? "Refund" : "Purchase"}</strong><small>{new Date(item.created_at).toLocaleString("en-NG", {timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short"})}</small></span>
+        <strong className={item.operation === "purchase" ? "" : "cd-credit"}>{BigInt(item.amount_kobo) > 0n ? "+" : ""}{formatKobo(item.amount_kobo)}</strong>
+      </button>
+      {selected === item.id && <dl className="cd-details cd-receipt"><div><dt>Status</dt><dd>Posted to wallet</dd></div><div><dt>Reference</dt><dd>{item.reference}</dd></div><div><dt>Source</dt><dd>{item.source}</dd></div>{item.gross_kobo !== null && <div><dt>Amount received</dt><dd>{formatKobo(item.gross_kobo)}</dd></div>}{item.fee_kobo !== null && <div><dt>Funding fee</dt><dd>{formatKobo(item.fee_kobo)}</dd></div>}<div><dt>Wallet change</dt><dd>{formatKobo(item.amount_kobo)}</dd></div></dl>}
+    </div>)}
+    {!compact && <div className="cd-pagination"><button disabled={loading || offset === 0} onClick={() => setOffset(v => Math.max(0, v - limit))}>Previous</button><span>Page {Math.floor(offset / limit) + 1}</span><button disabled={loading || !more} onClick={() => setOffset(v => v + limit)}>Next</button></div>}
+  </div>;
+}
+
+type CustomerProfile = { business_id: string; display_name: string; phone_number: string | null; username: string | null; updated_at: string };
+function parseProfile(value: unknown, businessId: string): CustomerProfile {
+  if (!record(value) || value.business_id !== businessId || typeof value.display_name !== "string" || !value.display_name.trim() || (value.phone_number !== null && typeof value.phone_number !== "string") || (value.username !== null && typeof value.username !== "string") || typeof value.updated_at !== "string") throw new Error("Invalid profile response.");
+  return value as CustomerProfile;
+}
+function ProfileEditor({businessId, load, save, onSaved, onBusy}: {
+  businessId: string; load: NonNullable<Props["loadProfile"]>; save: NonNullable<Props["saveProfile"]>;
+  onSaved: (name: string) => void; onBusy: (busy: boolean) => void;
+}) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [username, setUsername] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { onBusy(saving); return () => onBusy(false); }, [saving, onBusy]);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [retry, setRetry] = useState(0);
+  const lock = useRef(false);
+  const generation = useRef(0);
+  const callbacks = useRef({load, save, onSaved});
+  callbacks.current = {load, save, onSaved};
+  useEffect(() => {
+    const id = ++generation.current;
+    setLoading(true); setReady(false); setError(""); setNotice("");
+    void callbacks.current.load().then(value => {
+      const profile = parseProfile(value, businessId);
+      if (generation.current !== id) return;
+      setName(profile.display_name); setPhone(profile.phone_number ?? ""); setUsername(profile.username); setReady(true);
+      callbacks.current.onSaved(profile.display_name);
+    }).catch((cause: unknown) => { if (generation.current === id) setError(message(cause)); })
+      .finally(() => { if (generation.current === id) setLoading(false); });
+    return () => { generation.current++; };
+  }, [businessId, retry]);
+  async function submit() {
+    if (lock.current || !ready || loading) return;
+    const cleanName = name.trim().replace(/\s+/g, " ");
+    let cleanPhone = phone.trim().replace(/[\s()-]/g, "");
+    if (/^\+?234[789]\d{9}$/.test(cleanPhone)) cleanPhone = "0" + cleanPhone.replace(/^\+?234/, "");
+    if (cleanName.length < 2 || cleanName.length > 100 || /[\x00-\x1f\x7f]/.test(cleanName)) { setError("Enter a name between 2 and 100 characters."); return; }
+    if (!/^0[789]\d{9}$/.test(cleanPhone)) { setError("Enter a valid Nigerian mobile number."); return; }
+    const id = generation.current;
+    lock.current = true; setSaving(true); setError(""); setNotice("");
+    try {
+      const value = await callbacks.current.save(cleanName, cleanPhone);
+      if (!record(value) || value.success !== true) throw new Error("Profile update was not confirmed. Reload your profile before retrying.");
+      const profile = parseProfile(value, businessId);
+      if (generation.current !== id) return;
+      setName(profile.display_name); setPhone(profile.phone_number ?? "");
+      callbacks.current.onSaved(profile.display_name);
+      setNotice("Your profile has been updated.");
+    } catch (cause) {
+      if (generation.current === id) setError(message(cause));
+    } finally {
+      lock.current = false;
+      if (generation.current === id) setSaving(false);
+    }
+  }
+  return <section className="cd-card"><h2>Edit Profile</h2>
+    {loading && <p role="status">Loading your profile…</p>}
+    {ready && <form className="cd-fields" onSubmit={event => { event.preventDefault(); void submit(); }}>
+      {username && <p>Username: {username}</p>}
+      <label>Full Name<input autoComplete="name" required minLength={2} maxLength={100} value={name} disabled={saving} onChange={event => {setName(event.target.value);setNotice("");}}/></label>
+      <label>Phone Number<input type="tel" autoComplete="tel" required maxLength={40} placeholder="08012345678" value={phone} disabled={saving} onChange={event => {setPhone(event.target.value);setNotice("");}}/></label>
+      <p className="cd-muted">Your existing bank account name stays the same.</p>
+      <button className="cd-primary" disabled={saving || loading} type="submit">{saving ? "Saving…" : "Save Changes"}</button>
+    </form>}
+    {error && <div role="alert"><p>{error}</p><button className="cd-link" disabled={saving || loading} onClick={() => setRetry(value => value + 1)}>Reload profile</button></div>}
+    {notice && <p role="status">{notice}</p>}
+  </section>;
+}
+
+function PasswordSettings({change, requestCode, onBusy}: {
+  change: NonNullable<Props["changePassword"]>; requestCode: NonNullable<Props["requestPasswordCode"]>; onBusy: (busy: boolean) => void;
+}) {
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [nonce, setNonce] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => { onBusy(busy); return () => onBusy(false); }, [busy, onBusy]);
+  const [sent, setSent] = useState(false);
+  const lock = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  async function submit() {
+    if (lock.current) return;
+    setError(""); setNotice("");
+    if (password.length < 8 || password.length > 128) { setError("Use a password between 8 and 128 characters."); return; }
+    if (password !== confirmation) { setError("The passwords do not match."); return; }
+    if (needsCode && !nonce.trim()) { setError("Request a verification code and enter it below."); return; }
+    lock.current = true; setBusy(true);
+    try {
+      const result = await change(password, needsCode ? nonce.trim() : undefined);
+      if (!mounted.current) return;
+      if (result.reauthenticationRequired) { setNeedsCode(true); setNotice("Verification is required. Request a code below, then submit again."); }
+      else { setPassword(""); setConfirmation(""); setNonce(""); setNeedsCode(false); setSent(false); setShow(false); setNotice("Your password has been changed. Use the new password next time you sign in."); }
+    } catch (cause) { if (mounted.current) setError(message(cause)); }
+    finally { lock.current = false; if (mounted.current) setBusy(false); }
+  }
+  async function sendCode() {
+    if (lock.current) return;
+    lock.current = true; setBusy(true); setError(""); setNotice("");
+    try { await requestCode(); if (mounted.current) { setSent(true); setNotice("Check your registered email or phone for the verification code."); } }
+    catch(cause) { if (mounted.current) setError(message(cause)); }
+    finally { lock.current = false; if (mounted.current) setBusy(false); }
+  }
+  return <section className="cd-card"><h2>Change Password</h2><p>This changes the password for your sign-in account wherever you use it.</p>
+    <form className="cd-fields" onSubmit={event => { event.preventDefault(); void submit(); }}>
+      <label>New Password<input type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} value={password} disabled={busy} onChange={event => {setPassword(event.target.value);setNotice("");}}/></label>
+      <label>Confirm New Password<input type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} value={confirmation} disabled={busy} onChange={event => {setConfirmation(event.target.value);setNotice("");}}/></label>
+      <button type="button" className="cd-link" aria-pressed={show} disabled={busy} onClick={() => setShow(v => !v)}>{show ? "Hide passwords" : "Show passwords"}</button>
+      {needsCode && <><button className="cd-link" type="button" disabled={busy} onClick={() => void sendCode()}>{sent ? "Resend verification code" : "Send verification code"}</button><label>Verification Code<input autoComplete="one-time-code" inputMode="numeric" maxLength={20} required value={nonce} disabled={busy} onChange={event => setNonce(event.target.value)}/></label></>}
+      <button type="submit" className="cd-primary" disabled={busy}>{busy ? "Please wait…" : "Update Password"}</button>
+    </form>
+    {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
+  </section>;
+}
+
+function AccountSheet({title, busy, onClose, children}: {
+  title: string; busy: boolean; onClose: () => void; children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    element.showModal();
+    return () => { element.close(); document.body.style.overflow = overflow; };
+  }, []);
+  return <dialog ref={dialog} className="cd-account-sheet" aria-labelledby="cd-sheet-title" aria-busy={busy}
+    onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
+    <div className="cd-sheet-handle" aria-hidden="true"/>
+    <header className="cd-sheet-heading"><h2 id="cd-sheet-title">{title}</h2><button type="button" disabled={busy} onClick={onClose} aria-label="Close settings">×</button></header>
+    <div className="cd-sheet-body">{children}</div>
+    <footer className="cd-sheet-footer"><button type="button" disabled={busy} onClick={onClose}>Close</button></footer>
+  </dialog>;
+}
+
+export default function BrandSubCustomerDashboard(props: Props) {
+  const [accountSheet, setAccountSheet] = useState<"profile" | "password" | "pin" | null>(null);
+  const [sheetBusy, setSheetBusy] = useState(false);
+  const [profileName, setProfileName] = useState<string | null>(null);
+  const customerName = profileName ?? props.customerName;
+  useEffect(() => { setProfileName(null); }, [props.businessId, props.customerName]);
+  const [wallet, setWallet] = useState<WalletOverview | null>(null);
+  const [walletError, setWalletError] = useState("");
+  const [walletBusy, setWalletBusy] = useState(true);
+  const walletRequest = useRef(0);
+  const walletLock = useRef(false);
+  const walletLoader = useRef(props.loadWallet);
+  walletLoader.current = props.loadWallet;
+
+  const refreshWallet = useCallback(async (initialize = false) => {
+    if (walletLock.current) return;
+    walletLock.current = true;
+    const id = ++walletRequest.current;
+    setWalletBusy(true);
+    setWalletError("");
+
+    try {
+      const data = await walletLoader.current(initialize);
+      if (id === walletRequest.current) {
+        setWallet(parseWallet(data, props.businessId));
+      }
+    } catch (cause) {
+      if (id === walletRequest.current) setWalletError(message(cause));
+    } finally {
+      if (id === walletRequest.current) {
+        walletLock.current = false;
+        setWalletBusy(false);
+      }
+    }
+  }, [props.businessId]);
+
+  useEffect(() => {
+    setWallet(null);
+    walletLock.current = false;
+    void refreshWallet(false);
+    return () => {
+      walletRequest.current++;
+    };
+  }, [refreshWallet]);
+
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [catalogError, setCatalogError] = useState("");
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [refresh, setRefresh] = useState(0);
+  const catalogLoader = useRef(props.loadCatalog);
+  catalogLoader.current = props.loadCatalog;
+
+  useEffect(() => {
+    let cancelled = false;
+    setCatalog(null);
+    setCatalogError("");
+    setCatalogLoading(true);
+    void catalogLoader.current().then((value) => {
+      if (!cancelled) setCatalog(parseCatalog(value, props.businessId));
+    }).catch((cause: unknown) => {
+      if (!cancelled) setCatalogError(message(cause));
+    }).finally(() => {
+      if (!cancelled) setCatalogLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [props.businessId, refresh]);
+
+  const [tab, setTab] = useState<Tab>("home");
+  const [service, setService] = useState<Service | null>(null);
+  const [network, setNetwork] = useState("MTN");
+  const [phone, setPhone] = useState("");
+  const [amount, setAmount] = useState("");
+  const [planId, setPlanId] = useState("");
+  const [dataType, setDataType] = useState("all");
+  const [cableProvider, setCableProvider] = useState("DSTV");
+  const [smartCard, setSmartCard] = useState("");
+  const [meter, setMeter] = useState("");
+  const [meterType, setMeterType] = useState("prepaid");
+  const [rewardTab, setRewardTab] = useState("Overview");
+  const [hidden, setHidden] = useState(false);
+  const [fundingOpen, setFundingOpen] = useState(false);
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
+
+  const primary = color(props.primaryColor, "#2563EB");
+  const secondary = color(props.secondaryColor, "#0F172A");
+  const theme = {
+    "--cd-brand": primary,
+    "--cd-secondary": secondary,
+    "--cd-on-brand": foreground(primary),
+    "--cd-on-secondary": foreground(secondary),
+  } as CSSProperties;
+
+  function go(next: Tab) {
+    setService(null);
+    setTab(next);
+  }
+  function open(next: Service) {
+    setService(next);
+    setPhone("");
+    setAmount("");
+    setNetwork("MTN");
+    setPlanId("");
+    setDataType("all");
+    setSmartCard(""); setMeter("");
+  }
+
+  const networkPlans = (catalog?.plans ?? []).filter(
+    (p) => p.network_code.toLowerCase() === network.toLowerCase(),
+  );
+  const types = Array.from(new Set(networkPlans.map((p) => p.plan_type)));
+  const availablePlans = networkPlans.filter(
+    (p) => dataType === "all" || p.plan_type === dataType,
+  );
+  const selectedPlan = availablePlans.find((p) => p.id === planId);
+  const serviceEnabled = (name: Service) =>
+    catalog?.services.some(
+      (s) => s.service_code === serviceCodes[name] && s.is_enabled,
+    ) === true;
+
+  const walletBalance = walletBusy ? "Loading…" : walletError
+    ? "Unavailable" : wallet?.balance_kobo != null
+      ? formatKobo(wallet.balance_kobo) : "Not set up";
+
+  const walletNotice = wallet?.status === "frozen"
+    ? "Your wallet is frozen. Please contact your provider."
+    : wallet?.status === "not_created"
+      ? "Set up your wallet to view its ledger balance."
+      : "Add money by bank transfer. Your balance updates after payment confirmation.";
+
+  const walletCard = (
+    <>
+      <section className="cd-wallet">
+        <div className="cd-between">
+          <span>Available Balance</span>
+          <button type="button" onClick={() => setHidden(!hidden)} aria-label={hidden ? "Show balance" : "Hide balance"}>
+            {hidden ? "Show" : "Hide"}
+          </button>
+        </div>
+        <strong aria-live="polite">{hidden ? "••••••" : walletBalance}</strong>
+        <p>{walletNotice}</p>
+        {wallet && <p>Status: {wallet.status === "not_created" ? "Not set up" : wallet.status}</p>}
+        <div className="cd-wallet-actions">
+          <button type="button" disabled={walletBusy || props.busy} aria-expanded={fundingOpen} onClick={() => setFundingOpen((value) => !value)}>
+            {fundingOpen ? "Close Funding" : "＋ Add Money"}
+          </button>
+          <button type="button" disabled={walletBusy} onClick={() => void refreshWallet(false)}>Refresh Balance</button>
+        </div>
+      </section>
+      {fundingOpen && (
+        <BankFunding
+          key={props.businessId}
+          businessId={props.businessId}
+          businessName={props.businessName}
+          busy={props.busy || walletBusy}
+          loadBankAccounts={props.loadBankAccounts}
+          createBankAccount={props.createBankAccount}
+          onRefreshBalance={() => void refreshWallet(false)}
+        />
+      )}
+    </>
+  );
+
+  const history = (compact = false) => <TransactionHistory
+    key={`${props.businessId}:${compact}`} businessId={props.businessId}
+    loader={props.loadTransactions} compact={compact}
+    refreshKey={`${walletBusy}:${wallet?.balance_kobo ?? ""}`}
+  />;
+
+  return (
+    <div className="cd-root" style={theme} data-mode={props.appearance ?? "light"}>
+      <style>{`
+        .cd-root .cd-service-icon svg { display:block; width:29px; height:29px; }
+        .cd-root .cd-bottom button > span { display:grid; place-items:center; width:30px; height:30px; }
+        .cd-root .cd-bottom svg { display:block; width:26px; height:26px; }
+      `}</style>
+      <div className="cd-shell">
+        <header className="cd-header">
+          <button className="cd-brand" onClick={() => go("home")} aria-label="Go to home">
+            <span className="cd-logo">
+              {props.logoUrl && props.logoUrl !== failedLogo
+                ? <img src={props.logoUrl} alt="" onError={() => setFailedLogo(props.logoUrl)} />
+                : props.businessName.slice(0, 1).toUpperCase()}
+            </span>
+            <span><strong>{props.businessName}</strong><small>Powered by BrandSub</small></span>
+          </button>
+          <button className="cd-avatar" onClick={() => go("profile")} aria-label="Open profile">{customerName.slice(0, 1).toUpperCase()}</button>
+        </header>
+
+        <main className="cd-content">
+          {walletError && <section className="cd-card" role="alert"><h2>Could not load wallet</h2><p>{walletError}</p><button disabled={walletBusy} onClick={() => void refreshWallet(false)}>Retry Wallet</button></section>}
+          {catalogLoading && <p role="status" className="cd-muted">Loading your provider’s services…</p>}
+          {catalogError && <section className="cd-card" role="alert"><h2>Could not load services</h2><p>{catalogError}</p><button onClick={() => setRefresh((r) => r + 1)}>Retry</button></section>}
+
+          {service ? (
+            <>
+              <button className="cd-back" onClick={() => setService(null)}>← Back to Home</button>
+              <div className="cd-heading"><small>BILL PAYMENTS</small><h1>{service === "Data" ? "Buy Data" : service}</h1><p>Services from {props.businessName}</p></div>
+              <div className="cd-service-tabs" aria-label="Bill payment services">
+                {services.map((s) => <button key={s.name} aria-pressed={service === s.name} onClick={() => open(s.name)}><span aria-hidden="true">{s.icon}</span>{s.name}</button>)}
+              </div>
+
+              {!catalogLoading && !catalogError && !serviceEnabled(service) ? (
+                <section className="cd-card"><h2>Service unavailable</h2><p>This service is not enabled by your provider.</p></section>
+              ) : service === "Data" || service === "Airtime" ? (
+                <>
+                  <section className="cd-card">
+                    <h2>Network Provider</h2>
+                    <div className="cd-chips">{networks.map((n) => <button key={n} aria-pressed={network === n} onClick={() => { setNetwork(n); setPlanId(""); setDataType("all"); }}>{n}</button>)}</div>
+                  </section>
+                  <section className="cd-card cd-fields">
+                    <h2>Purchase Details</h2>
+                    <label>Phone Number<input type="tel" autoComplete="tel" placeholder="08012345678" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+                    {service === "Data" ? (
+                      <>
+                        <label>Data Type
+                          <select value={dataType} onChange={(e) => { setDataType(e.target.value); setPlanId(""); }} disabled={catalogLoading || !!catalogError || !types.length}>
+                            <option value="all">All types</option>
+                            {types.map((t) => <option key={t} value={t}>{t}</option>)}
+                          </select>
+                        </label>
+                        <label>Data Plan
+                          <select value={selectedPlan?.id ?? ""} onChange={(e) => setPlanId(e.target.value)} disabled={catalogLoading || !!catalogError || !availablePlans.length}>
+                            <option value="">{catalogLoading ? "Loading plans…" : "Select a plan"}</option>
+                            {availablePlans.map((p) => <option key={p.id} value={p.id}>{p.plan_name} · {money(p.selling_price)}{p.validity ? ` · ${p.validity}` : ""}</option>)}
+                          </select>
+                        </label>
+                        {!catalogLoading && !catalogError && !availablePlans.length && <p className="cd-muted">No available plans for this network and type.</p>}
+                        <p className="cd-muted">Prices are set by {props.businessName}. Purchases are not enabled yet.</p>
+                      </>
+                    ) : (
+                      <>
+                        <label>Amount (₦)<input type="number" min="1" step="1" placeholder="Enter amount" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+                        <div className="cd-chips">{[100, 200, 500, 1000, 2000, 5000].map((a) => <button key={a} aria-pressed={amount === String(a)} onClick={() => setAmount(String(a))}>₦{a.toLocaleString()}</button>)}</div>
+                      </>
+                    )}
+                  </section>
+                  <section className="cd-card">
+                    <h2>Summary</h2>
+                    <dl className="cd-details">
+                      <div><dt>Provider</dt><dd>{props.businessName}</dd></div>
+                      <div><dt>Network</dt><dd>{network}</dd></div>
+                      <div><dt>Phone</dt><dd>{phone || "Not entered"}</dd></div>
+                      {service === "Data" && <>
+                        <div><dt>Plan</dt><dd>{selectedPlan?.plan_name ?? "Not selected"}</dd></div>
+                        <div><dt>Validity</dt><dd>{selectedPlan?.validity ?? "Not specified"}</dd></div>
+                        <div><dt>Selling price</dt><dd>{selectedPlan ? money(selectedPlan.selling_price) : "—"}</dd></div>
+                      </>}
+                      {service === "Airtime" && <div><dt>Requested amount</dt><dd>{Number(amount) > 0 && Number.isFinite(Number(amount)) ? `₦${Number(amount).toLocaleString()}` : "Not entered"}</dd></div>}
+                    </dl>
+                    <p className="cd-muted">Purchases are not enabled. No charge will be made.</p>
+                    <button className="cd-primary" disabled>Purchases unavailable</button>
+                  </section>
+                </>
+              )  : service === "Cable TV" ? <>
+                <section className="cd-card"><h2>Select Provider</h2><div className="cd-chips">{["DSTV", "GOTV", "StarTimes", "ShowMax"].map(name => <button key={name} aria-pressed={cableProvider === name} onClick={() => setCableProvider(name)}>{name}</button>)}</div></section>
+                <section className="cd-card cd-fields"><h2>Subscription Details</h2><label>Smart Card Number<input inputMode="numeric" autoComplete="off" placeholder="Enter smart card number" value={smartCard} maxLength={30} onChange={e => setSmartCard(e.target.value.replace(/[^0-9]/g, ""))}/></label><label>Select Package<select disabled><option>Packages are not available yet</option></select></label></section><p className="cd-muted">Your provider is preparing cable subscriptions.</p><button className="cd-primary" disabled>Subscribe — unavailable</button>
+              </> : <>
+                <section className="cd-card cd-fields"><h2>Electricity Details</h2><label>Electricity Provider<select disabled><option>Providers are not available yet</option></select></label><label>Meter Type<select value={meterType} onChange={e => setMeterType(e.target.value)}><option value="prepaid">Prepaid</option><option value="postpaid">Postpaid</option></select></label><label>Meter Number<input inputMode="numeric" placeholder="Enter meter number" maxLength={30} value={meter} onChange={e => setMeter(e.target.value.replace(/[^0-9]/g, ""))}/></label></section><button className="cd-primary" disabled>Verify Meter Number</button><p className="cd-muted">Meter verification will open when your provider connects electricity services.</p>
+              </>}
+            </>
+          ) : (
+            <>
+              {tab === "home" && <>
+                <div className="cd-heading"><small>YOUR EVERYDAY ESSENTIALS</small><h1>Hello, {customerName.split(" ")[0]}</h1><p>Welcome to {props.businessName}.</p></div>
+                {walletCard}
+                <section className="cd-announcement"><span aria-hidden="true">✦</span><div><strong>Your account is ready</strong><p>Explore services from your provider.</p></div></section>
+                <section>
+                  <div className="cd-section-title"><h2>Quick Actions</h2><span>Everyday services</span></div>
+                  <div className="cd-services">{services.map((s) => <button key={s.name} onClick={() => open(s.name)}><span className="cd-service-icon" aria-hidden="true">{s.icon}</span><strong>{s.name}</strong><small>{catalogLoading ? "Loading…" : catalogError ? "Unavailable" : serviceEnabled(s.name) ? s.detail : "Not enabled"}</small></button>)}</div>
+                </section>
+                <section className="cd-card"><div className="cd-section-title"><h2>Recent Activity</h2><button className="cd-link" onClick={() => go("wallet")}>View history →</button></div>{history(true)}</section>
+              </>}
+
+              {tab === "wallet" && <>
+                <div className="cd-heading"><small>YOUR ACCOUNT</small><h1>Wallet</h1><p>Your wallet with {props.businessName}.</p></div>
+                {walletCard}
+                {wallet?.status === "not_created" && <section className="cd-card"><h2>Set up your wallet</h2><p>This creates your wallet account with {props.businessName}. No payment is collected.</p><button className="cd-primary" disabled={walletBusy} onClick={() => void refreshWallet(true)}>Set Up Wallet</button></section>}
+                <section className="cd-card">{history()}</section>
+              </>}
+
+              {tab === "rewards" && <>
+                <div className="cd-heading"><h1>Refer &amp; Earn</h1><p>Invite friends to {props.businessName}.</p></div>
+                <div className="cd-reward-tabs" aria-label="Rewards sections">{["Overview", "History", "Rewards"].map(name => <button key={name} aria-pressed={rewardTab === name} onClick={() => setRewardTab(name)}>{name}</button>)}</div>
+                {rewardTab === "Overview" ? <>
+                  <section className="cd-referral-card"><AppIcon name="rewards"/><h2>Your Referral Code</h2><p>Referrals are not enabled yet.</p><button disabled>Share referral link</button></section>
+                  <section className="cd-card"><h2>How Referrals Work</h2>{[["Share Your Code", "When referrals open, share your personal link with friends and family."], ["Friend Registers", "Your friend registers with your provider using your link."], ["Earn Rewards", "Your provider’s published reward rules will explain eligibility and payouts."]].map(([title, text], i) => <div className="cd-referral-step" key={title}><span>{i + 1}</span><div><h3>{title}</h3><p>{text}</p></div></div>)}</section>
+                </> : <section className="cd-card cd-empty"><AppIcon name="rewards"/><h2>{rewardTab === "History" ? "Referral history" : "Your rewards"}</h2><p>Your provider has not enabled the referral programme yet.</p></section>}
+
+              </>}
+
+              {tab === "profile" && <>
+                <div className="cd-heading"><small>MAKE IT YOURS</small><h1>Profile</h1><p>Account details and preferences.</p></div>
+                <section className="cd-profile"><div className="cd-profile-avatar">{customerName.slice(0, 1).toUpperCase()}</div><h2>{customerName}</h2><p>{props.email}</p><span>Customer · {props.businessName}</span></section>
+                <section className="cd-card">
+                  <h2>Appearance</h2><p className="cd-muted">Choose how your app looks on this device.</p>
+                  <div className="cd-chips">{(["light", "dark"] as const).map((mode) => <button key={mode} disabled={!props.onAppearanceChange} aria-pressed={(props.appearance ?? "light") === mode} onClick={() => props.onAppearanceChange?.(mode)}>{mode === "light" ? "☀ Light" : "☾ Dark"}</button>)}</div>
+                </section>
+                <section className="cd-card cd-account-menu"><h2>Account</h2>
+                  <button type="button" className="cd-account-row" onClick={() => setAccountSheet("profile")}><span className="cd-account-row-icon"><AppIcon name="profile"/></span><span><strong>Edit Profile</strong><small>Update your personal information</small></span><span aria-hidden="true">›</span></button>
+                  <button type="button" className="cd-account-row" onClick={() => setAccountSheet("pin")}><span className="cd-account-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="5" y="10" width="14" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 15v3"/></svg></span><span><strong>Transaction PIN</strong><small>Manage your transaction PIN</small></span><span aria-hidden="true">›</span></button>
+                  <button type="button" className="cd-account-row" onClick={() => setAccountSheet("password")}><span className="cd-account-row-icon" aria-hidden="true">•••</span><span><strong>Change Password</strong><small>Update your login password</small></span><span aria-hidden="true">›</span></button>
+                </section>
+                <section className="cd-card"><h2>Security</h2><div className="cd-setting"><div><strong>Fingerprint / Passkey</strong><p>Biometric sign-in is not available yet.</p></div><span className="cd-badge">Not enabled</span></div></section>
+                {accountSheet && <AccountSheet title={accountSheet === "profile" ? "Edit Profile" : accountSheet === "password" ? "Change Password" : "Transaction PIN"} busy={sheetBusy} onClose={() => setAccountSheet(null)}>
+                  {accountSheet === "profile" && (props.loadProfile && props.saveProfile ? <ProfileEditor key={props.businessId} businessId={props.businessId} load={props.loadProfile} save={props.saveProfile} onSaved={setProfileName} onBusy={setSheetBusy}/> : <p>Profile editing is being connected.</p>)}
+                  {accountSheet === "password" && (props.changePassword && props.requestPasswordCode ? <PasswordSettings change={props.changePassword} requestCode={props.requestPasswordCode} onBusy={setSheetBusy}/> : <p>Password settings are being connected.</p>)}
+                  {accountSheet === "pin" && <div className="cd-empty"><h3>PIN setup is not enabled yet</h3><p>You will be able to set and change your transaction PIN when secure purchases are connected.</p></div>}
+                </AccountSheet>}
+
+                <section className="cd-card"><h2>My Provider</h2><dl className="cd-details"><div><dt>Business</dt><dd>{props.businessName}</dd></div><div><dt>Support</dt><dd>Not configured</dd></div></dl></section>
+                <button className="cd-logout" disabled={props.busy} onClick={() => void props.onLogout()}>{props.busy ? "Signing out…" : "Logout"}</button>
+              </>}
+            </>
+          )}
+        </main>
+
+        <nav className="cd-bottom" aria-label="Customer navigation">
+          {([
+            { id: "home", label: "Home", icon: "⌂" },
+            { id: "wallet", label: "Wallet", icon: "▣" },
+            { id: "rewards", label: "Rewards", icon: "◇" },
+            { id: "profile", label: "Profile", icon: "♙" },
+          ] as const).map((t) => <button key={t.id} aria-current={!service && tab === t.id ? "page" : undefined} onClick={() => go(t.id)}><span aria-hidden="true"><AppIcon name={t.id} /></span>{t.label}</button>)}
+        </nav>
+      </div>
+    </div>
+  );
+}
+// END OF FILE
