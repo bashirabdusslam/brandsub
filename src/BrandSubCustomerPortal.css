@@ -503,3 +503,319 @@
 .cp-root .cp-toast,.cp-root .cp-checking{width:calc(100% - 32px);max-width:540px;margin:16px auto;padding:14px 16px;border-radius:12px;font-size:14px;overflow-wrap:anywhere}.cp-root .cp-error{color:#991b1b;background:#fff1f2;border:1px solid #fecdd3}.cp-root .cp-success{color:#166534;background:#f0fdf4;border:1px solid #bbf7d0}.cp-root .cp-checking{color:var(--cp-text);background:var(--cp-surface)}.cp-root .cp-footer{padding:32px 20px;text-align:center;color:#fff}.cp-root .cp-footer p,.cp-root .cp-footer small{color:#d8e0ec;font-size:13px}
 .cp-root .cp-hero{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;padding:70px max(24px,calc((100vw - 1100px)/2));color:white}.cp-root .cp-hero h1{text-align:left;color:white;font-size:clamp(32px,4vw,54px);line-height:1.12;margin:18px 0}.cp-root .cp-hero p{color:#e2e8f0;max-width:520px;line-height:1.7}.cp-kicker{font-size:11px;letter-spacing:1.5px}.cp-root .cp-hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}.cp-root .cp-hero-actions button{padding:13px 18px;border:1px solid white;background:white;color:#16233b;font-weight:700}.cp-root .cp-hero-actions .cp-hero-outline{background:transparent;color:white}.cp-hero-trust{display:flex;flex-wrap:wrap;gap:16px;font-size:12px}.cp-hero-art{position:relative;padding:20px}.cp-art-phone{max-width:280px;margin:auto;background:#fff;color:#182641;border-radius:26px;padding:22px;box-shadow:0 20px 60px #0003}.cp-art-top{display:flex;justify-content:space-between;margin-bottom:20px}.cp-art-wallet{border-radius:15px;padding:20px;color:white;display:grid;gap:10px}.cp-art-wallet small,.cp-art-wallet span{font-size:11px}.cp-art-icons{display:flex;justify-content:space-between;margin:18px 0}.cp-art-icons span{padding:10px;border-radius:10px}.cp-art-lines i{display:block;background:#e8edf5;height:10px;border-radius:10px;margin:10px 0}.cp-float{display:block;position:relative;background:#fff;color:#182641;border-radius:12px;padding:12px;margin:10px auto;max-width:230px;font-size:12px;text-align:center}.cp-root .cp-features{max-width:1100px;margin:auto;padding:50px 24px}.cp-features h2{text-align:center;color:var(--cp-text)}.cp-feature-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.cp-root .cp-feature{padding:24px;background:var(--cp-surface);border:1px solid var(--cp-line)}.cp-feature p,.cp-disclaimer{font-size:13px;color:var(--cp-muted)}.cp-disclaimer{text-align:center;margin-top:24px}.cp-root[data-mode=dark] .cp-form-intro{background:var(--cp-page);border-color:var(--cp-line)}.cp-root[data-mode=dark] .cp-form-intro strong,.cp-root[data-mode=dark] .cp-form-intro small{color:var(--cp-text)}
 @media(max-width:600px){.cp-root .cp-nav{padding:12px;gap:8px;flex-wrap:wrap}.cp-root .cp-brand{max-width:none;flex:1;gap:8px}.cp-root .cp-brand-mark{width:36px;height:36px}.cp-root .cp-nav-login,.cp-root .cp-nav-join{padding:8px;font-size:12px}.cp-root .cp-main{padding-top:20px;padding-bottom:40px}.cp-root .cp-panel{padding:22px 18px}.cp-root .cp-hero{grid-template-columns:1fr;padding:40px 24px}.cp-hero-art{display:none}.cp-feature-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* Customer portal: shared design and provider branding */
+
+.cp-root {
+  --cp-page: #f8f9fb;
+  --cp-surface: #ffffff;
+  --cp-text: #121926;
+  --cp-muted: #85909e;
+  --cp-line: #e5e8ed;
+
+  min-height: 100dvh;
+  background: var(--cp-page) !important;
+  color: var(--cp-text);
+  font-family: "Outfit", Inter, system-ui, sans-serif !important;
+}
+
+.cp-root[data-mode="dark"] {
+  --cp-page: #10141c;
+  --cp-surface: #1a202c;
+  --cp-text: #f5f6fa;
+  --cp-muted: #a1adbd;
+  --cp-line: #303846;
+}
+
+.cp-root .cp-nav {
+  min-height: 88px;
+  background: var(--cp-secondary) !important;
+  color: var(--cp-on-secondary, #ffffff) !important;
+  border: 0;
+  box-shadow: none;
+}
+
+.cp-root .cp-nav .cp-brand,
+.cp-root .cp-nav .cp-brand-title small,
+.cp-root .cp-nav-login {
+  color: inherit !important;
+}
+
+.cp-root .cp-brand-mark {
+  overflow: hidden;
+  border-radius: 14px !important;
+  background: var(--cp-primary);
+  color: var(--cp-on-primary);
+  box-shadow: none !important;
+}
+
+.cp-root .cp-brand-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain !important;
+  background: #ffffff;
+}
+
+.cp-root .cp-main {
+  width: 100% !important;
+  max-width: 480px !important;
+  margin: auto;
+  padding: 24px 20px 48px !important;
+}
+
+.cp-root .cp-center-heading h1 {
+  font-family: inherit !important;
+  font-size: 28px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.4px;
+}
+
+.cp-root .cp-panel {
+  padding: 24px 20px !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  background: var(--cp-surface) !important;
+  box-shadow: 0 4px 22px rgb(25 35 55 / 3%) !important;
+}
+
+.cp-root .cp-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px !important;
+}
+
+.cp-root .cp-auth-form label {
+  color: var(--cp-text);
+  font-size: 14px;
+}
+
+.cp-root .cp-input {
+  width: 100% !important;
+  min-height: 54px !important;
+  padding: 14px 16px !important;
+  border: 1px solid var(--cp-line) !important;
+  border-radius: 14px !important;
+  background: var(--cp-page) !important;
+  color: var(--cp-text) !important;
+  font: inherit !important;
+  font-size: 16px !important;
+  box-shadow: none !important;
+}
+
+.cp-root .cp-input::placeholder {
+  color: var(--cp-muted);
+}
+
+.cp-root .cp-primary-button,
+.cp-root .cp-nav-join {
+  border: 0 !important;
+  border-radius: 15px !important;
+  background: var(--cp-primary) !important;
+  color: var(--cp-on-primary) !important;
+  font-family: inherit !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+.cp-root .cp-secondary-button {
+  border: 1px solid var(--cp-line) !important;
+  border-radius: 15px !important;
+  background: var(--cp-surface) !important;
+  color: var(--cp-primary) !important;
+  box-shadow: none !important;
+}
+
+.cp-root .cp-connected,
+.cp-root .cp-form-intro {
+  border-color: var(--cp-primary-border) !important;
+  border-radius: 18px !important;
+  background: var(--cp-primary-soft) !important;
+}
+
+.cp-root .cp-hero {
+  background: linear-gradient(
+    125deg,
+    var(--cp-secondary),
+    var(--cp-primary)
+  ) !important;
+}
+/* Branding across the signed-in customer app */
+
+.cp-root .cd-root {
+  font-family: "Outfit", Inter, system-ui, sans-serif !important;
+}
+
+.cp-root .cd-root .cd-header {
+  background: var(--cd-secondary) !important;
+  color: var(--cd-on-secondary) !important;
+}
+
+.cp-root .cd-root.cd-home-view .cd-header-home {
+  background: var(--cd-secondary) !important;
+  color: var(--cd-on-secondary) !important;
+}
+
+.cp-root .cd-root.cd-home-view .cd-home-avatar,
+.cp-root .cd-root.cd-home-view .cd-home-bell {
+  background: color-mix(
+    in srgb,
+    var(--cd-on-secondary) 15%,
+    var(--cd-secondary)
+  ) !important;
+  color: var(--cd-on-secondary) !important;
+}
+
+.cp-root .cd-root.cd-home-view .cd-home-welcome small {
+  color: var(--cd-on-secondary) !important;
+  opacity: 0.75 !important;
+}
+
+.cp-root .cd-root.cd-home-view .cd-shell {
+  background: var(--cd-secondary) !important;
+}
+
+.cp-root .cd-root.cd-home-view .cd-content {
+  background: var(--cd-bg) !important;
+}
+
+.cp-root .cd-root .cd-wallet,
+.cp-root .cd-root.cd-home-view .cd-wallet {
+  background: linear-gradient(
+    110deg,
+    var(--cd-brand),
+    color-mix(
+      in srgb,
+      var(--cd-brand) 90%,
+      var(--cd-on-brand)
+    )
+  ) !important;
+
+  color: var(--cd-on-brand) !important;
+}
+
+.cp-root .cd-root.cd-home-view .cd-wallet .cd-between {
+  color: var(--cd-on-brand) !important;
+}
+
+.cp-root .cd-root.cd-home-view .cd-wallet-actions button {
+  background: color-mix(
+    in srgb,
+    var(--cd-on-brand) 15%,
+    var(--cd-brand)
+  ) !important;
+
+  color: var(--cd-on-brand) !important;
+}
+
+.cp-root .cd-root .cd-primary {
+  border-radius: 16px;
+  background: var(--cd-brand) !important;
+  color: var(--cd-on-brand) !important;
+  font-weight: 500;
+}
+
+.cp-root .cd-root .cd-service-tabs button[aria-pressed="true"],
+.cp-root .cd-root .cd-chips button[aria-pressed="true"] {
+  border-color: var(--cd-brand) !important;
+  background: var(--cd-brand) !important;
+  color: var(--cd-on-brand) !important;
+}
+
+.cp-root .cd-root .cd-reward-tabs button[aria-pressed="true"] {
+  border-color: var(--cd-brand) !important;
+  color: var(--cd-brand) !important;
+}
+
+.cp-root .cd-root .cd-profile,
+.cp-root .cd-root .cd-referral-card {
+  background: var(--cd-secondary) !important;
+  color: var(--cd-on-secondary) !important;
+}
+
+.cp-root .cd-root .cd-profile-avatar {
+  background: var(--cd-brand) !important;
+  color: var(--cd-on-brand) !important;
+}
+
+.cp-root .cd-root .cd-announcement,
+.cp-root .cd-root.cd-home-view .cd-announcement {
+  border-color: color-mix(
+    in srgb,
+    var(--cd-secondary) 18%,
+    var(--cd-card)
+  ) !important;
+
+  background: color-mix(
+    in srgb,
+    var(--cd-secondary) 8%,
+    var(--cd-card)
+  ) !important;
+
+  color: var(--cd-text) !important;
+}
+
+.cp-root .cd-root .cd-announcement > span,
+.cp-root .cd-root.cd-home-view .cd-announcement > span {
+  background: color-mix(
+    in srgb,
+    var(--cd-secondary) 18%,
+    var(--cd-card)
+  ) !important;
+
+  color: var(--cd-secondary) !important;
+}
+
+.cp-root .cd-root.cd-home-view .cd-service-icon {
+  background: var(--cd-field) !important;
+  color: var(--cd-brand) !important;
+}
+
+.cp-root .cd-root.cd-home-view
+  .cd-services button:last-child .cd-service-icon {
+  background: color-mix(
+    in srgb,
+    var(--cd-secondary) 12%,
+    var(--cd-card)
+  ) !important;
+
+  color: var(--cd-secondary) !important;
+}
+
+.cp-root .cd-root .cd-fields input,
+.cp-root .cd-root .cd-fields select {
+  min-height: 52px;
+  border-color: var(--cd-line);
+  border-radius: 14px;
+  background: var(--cd-field);
+  color: var(--cd-text);
+}
+
+.cp-root .cd-root .cd-account-row-icon {
+  color: var(--cd-brand);
+}
+
+.cp-root .cd-root .cd-account-sheet {
+  font-family: "Outfit", Inter, system-ui, sans-serif !important;
+}
+
+.cp-root .cd-root .cd-bottom,
+.cp-root .cd-root.cd-home-view .cd-bottom {
+  background: var(--cd-card) !important;
+}
+
+.cp-root .cd-root .cd-bottom button[aria-current="page"],
+.cp-root .cd-root.cd-home-view
+  .cd-bottom button[aria-current="page"] {
+  color: var(--cd-brand) !important;
+}
+
+.cp-root .cd-root .cd-bottom button[aria-current="page"]::before,
+.cp-root .cd-root.cd-home-view
+  .cd-bottom button[aria-current="page"]::before {
+  background: var(--cd-brand) !important;
+}
+
+.cp-root .cd-root.cd-home-view
+  .cd-banner-dots button[aria-pressed="true"]::after {
+  background: var(--cd-brand) !important;
+}

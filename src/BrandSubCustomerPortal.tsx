@@ -296,6 +296,7 @@ function getBrand(provider: Provider | null): {
   const css = {
     "--cp-primary": primary,
     "--cp-secondary": secondary,
+    "--cp-on-secondary": readableForeground(secondary),
     "--cp-primary-rgb": hexRgb(primary).join(", "),
     "--cp-primary-soft": blendHex(
       primary,
