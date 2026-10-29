@@ -3,9 +3,10 @@ import {
   useCallback,
   useEffect,
   useState,
+  useRef,
 } from "react";
 
-import type { FormEvent } from "react";
+import type { FormEvent, CSSProperties } from "react";
 
 import { supabase } from "./lib/supabase";
 
@@ -49,7 +50,8 @@ type Page =
   | "providers"
   | "payments"
   | "plans"
-  | "store";
+  | "store"
+  | "app";
 
 type BrandingField =
   | "display_name"
@@ -105,6 +107,37 @@ export default function BusinessOwnerDashboard({
 }: Props) {
   const [page, setPage] =
     useState<Page>("overview");
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [linkNotice, setLinkNotice] = useState("");
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const menuDialog = useRef<HTMLDialogElement>(null);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const dialog = menuDialog.current;
+    if (!dialog || !menuOpen) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialog.showModal();
+    return () => { dialog.close(); document.body.style.overflow = overflow; menuTrigger.current?.focus(); };
+  }, [menuOpen]);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 821px)");
+    const closeOnDesktop = () => { if (media.matches) setMenuOpen(false); };
+    media.addEventListener("change", closeOnDesktop);
+    return () => media.removeEventListener("change", closeOnDesktop);
+  }, []);
+  function navigate(next: Page) {
+    setPage(next); setMenuOpen(false); setLinkNotice("");
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  async function signOut() {
+    if (logoutBusy) return;
+    setLogoutBusy(true);
+    try { await onLogout(); }
+    catch { setOverviewError("Could not sign out. Please try again."); }
+    finally { setLogoutBusy(false); }
+  }
 
   const [servicesRefreshKey, setServicesRefreshKey] =
     useState(0);
@@ -391,7 +424,7 @@ export default function BusinessOwnerDashboard({
   const [paymentsRefreshKey, setPaymentsRefreshKey] = useState(0);
 
   function refreshCurrentPage() {
-    if (page === "overview") {
+    if (page === "overview" || page === "app") {
       void loadOverview();
     } else if (page === "branding") {
       void loadBranding();
@@ -432,145 +465,47 @@ export default function BusinessOwnerDashboard({
       ? branding.secondary_color
       : DEFAULT_SECONDARY;
 
+  const pageTitles: Record<Page, string> = {
+    overview: "Overview", branding: "Branding", services: "VTU Services", providers: "API Providers",
+    payments: "Payment Gateway", plans: "Data Plans", store: "Customer Store Preview", app: "Customer App Link",
+  };
+  const pageDescriptions: Record<Page, string> = {
+    overview: "Your business, services and account at a glance.", branding: "Give your customer app its own identity.",
+    services: "Choose the services available to your customers.", providers: "Connect and manage your service suppliers.",
+    payments: "Manage the gateways used to fund customer wallets.", plans: "Set the plans and prices your customers see.",
+    store: "Review your storefront before sharing it.", app: "Bring customers directly to your branded portal.",
+  };
+  const customerLink = overview ? `https://brandsub.vercel.app/customer?provider=${encodeURIComponent(overview.business_slug)}` : "";
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(customerLink); setLinkNotice("Customer link copied."); }
+    catch { setLinkNotice("Select the link above and copy it manually."); }
+  }
+  async function shareLink() {
+    if (!navigator.share) { await copyLink(); return; }
+    try { await navigator.share({title:overview?.business_name ?? "Customer App",url:customerLink});setLinkNotice("Share window opened."); }
+    catch (err) { if (!(err instanceof Error && err.name === "AbortError")) setLinkNotice("Could not share. Use Copy Link instead."); }
+  }
+  function renderMenu(mobile: boolean) {
+    return <>
+      <div className="bo-brand"><span className="bo-logo">B</span><div><strong>BrandSub</strong><small>Business workspace</small></div>{mobile && <button type="button" className="bo-menu-close" aria-label="Close business menu" onClick={() => setMenuOpen(false)}>×</button>}</div>
+      <div className="bo-business-chip"><span>{(overview?.business_name ?? "B").slice(0,1).toUpperCase()}</span><div><strong>{overview?.business_name ?? "Loading business…"}</strong><small>{overview?.business_slug ?? "Your provider account"}</small></div></div>
+      <div className="bo-menu-label">WORKSPACE</div>
+      <nav className="bo-menu-nav" aria-label="Business navigation">{(["overview","branding","services","providers","plans","payments","store","app"] as Page[]).map((id,index) => <button type="button" key={id} className={`bo-menu-button ${page === id ? "bo-menu-active" : ""}`} aria-current={page === id ? "page" : undefined} onClick={() => navigate(id)}><span className="bo-menu-icon" aria-hidden="true">{["▦","◈","◉","⇄","▤","▣","⌂","↗"][index]}</span><span>{pageTitles[id]}</span></button>)}</nav>
+      <div className="bo-sidebar-bottom"><button type="button" className="bo-back-sidebar" onClick={onBack}>← My Businesses</button><button type="button" className="bo-logout" disabled={logoutBusy} onClick={() => void signOut()}>{logoutBusy ? "Signing out…" : "Logout"}</button></div>
+    </>;
+  }
+
   // =====================================
   // DASHBOARD
   // =====================================
 
   return (
-    <div className="bo-layout">
+    <div className="bo-layout" style={{"--bo-accent": previewPrimary} as CSSProperties}>
 
-      {/* SIDEBAR */}
-
-      <aside className="bo-sidebar">
-
-        <div className="bo-brand">
-          <span className="bo-logo">B</span>
-
-          <div>
-            <strong>BrandSub</strong>
-            <small>Business Management</small>
-          </div>
-        </div>
-
-        <div className="bo-menu-label">
-          BUSINESS MENU
-        </div>
-
-        <button
-          type="button"
-          className={`bo-menu-button ${
-            page === "overview"
-              ? "bo-menu-active"
-              : ""
-          }`}
-          onClick={() => setPage("overview")}
-        >
-          ▦ Overview
-        </button>
-
-        <button
-          type="button"
-          className={`bo-menu-button ${
-            page === "branding"
-              ? "bo-menu-active"
-              : ""
-          }`}
-          onClick={() => setPage("branding")}
-        >
-          ◈ Branding
-        </button>
-
-        <button
-          type="button"
-          className={`bo-menu-button ${
-            page === "services"
-              ? "bo-menu-active"
-              : ""
-          }`}
-          onClick={() => setPage("services")}
-        >
-          ◉ VTU Services
-        </button>
-
-        <button
-          type="button"
-          className={`bo-menu-button ${
-            page === "providers"
-              ? "bo-menu-active"
-              : ""
-          }`}
-          onClick={() => setPage("providers")}
-        >
-          API Providers
-        </button>
-
-        <button
-          type="button"
-          className={`bo-menu-button ${
-            page === "plans"
-              ? "bo-menu-active"
-              : ""
-          }`}
-          onClick={() => setPage("plans")}
-        >
-          Data Plans
-        </button>
-
-        <button
-          type="button"
-          className={`bo-menu-button ${
-            page === "store"
-              ? "bo-menu-active"
-              : ""
-          }`}
-          onClick={() => setPage("store")}
-        >
-          Customer Store Preview
-        </button>
-
-        <div className="bo-menu-label">
-          COMING NEXT
-        </div>
-
-        <div className="bo-menu-placeholder">
-          Customers
-        </div>
-
-        <div className="bo-menu-placeholder">
-          Transactions
-        </div>
-
-        <div className="bo-menu-placeholder">
-          Wallet
-        </div>
-
-        <button
-          type="button"
-          className={`bo-menu-button ${page === "payments" ? "bo-menu-active" : ""}`}
-          onClick={() => setPage("payments")}
-        >
-          Payment Gateway
-        </button>
-
-        <div className="bo-sidebar-bottom">
-          <button
-            type="button"
-            className="bo-back-sidebar"
-            onClick={onBack}
-          >
-            ← My Businesses
-          </button>
-
-          <button
-            type="button"
-            className="bo-logout"
-            onClick={() => void onLogout()}
-          >
-            Logout
-          </button>
-        </div>
-
-      </aside>
+      <aside className="bo-sidebar">{renderMenu(false)}</aside>
+      <dialog ref={menuDialog} className="bo-mobile-menu" onCancel={event => {event.preventDefault();setMenuOpen(false);}} onClick={event => {if(event.target === event.currentTarget)setMenuOpen(false);}}>
+        <aside className="bo-mobile-menu-content">{renderMenu(true)}</aside>
+      </dialog>
 
       {/* MAIN CONTENT */}
 
@@ -579,43 +514,14 @@ export default function BusinessOwnerDashboard({
         {/* HEADER */}
 
         <header className="bo-header">
+          <button ref={menuTrigger} type="button" className="bo-mobile-toggle" aria-label="Open business menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
           <div>
             <span className="bo-eyebrow">
               BUSINESS WORKSPACE
             </span>
 
-            <h1>
-              {page === "overview"
-                ? overview?.business_name ??
-                  "Business Dashboard"
-                : page === "branding"
-                  ? "Branding Settings"
-                  : page === "services"
-                    ? "VTU Services"
-                    : page === "providers"
-                      ? "API Providers"
-                      : page === "payments"
-                        ? "Payment Gateway"
-                      : page === "plans"
-                        ? "Data Plans"
-                        : "Customer Store Preview"}
-            </h1>
-
-            <p>
-              {page === "overview"
-                ? "Manage your VTU business from one place."
-                : page === "branding"
-                  ? "Customize your business appearance."
-                  : page === "services"
-                    ? "Manage available VTU services."
-                    : page === "providers"
-                      ? "Configure your preferred API providers."
-                      : page === "payments"
-                        ? "Manage your business's payment gateway connections."
-                      : page === "plans"
-                        ? "Manage data plans and selling prices."
-                        : "Preview your branded customer storefront."}
-            </p>
+            <h1>{page === "overview" ? overview?.business_name ?? "Business Dashboard" : pageTitles[page]}</h1>
+            <p>{pageDescriptions[page]}</p>
           </div>
 
           <button
@@ -631,6 +537,16 @@ export default function BusinessOwnerDashboard({
             Refresh
           </button>
         </header>
+
+        {overview && page === "app" && <section className="bo-panel bo-customer-link">
+          <div className="bo-link-badge">CUSTOMER ACCESS</div><h2>Your customer app link</h2>
+          <p className="bo-description">Share this link with your customers. It opens your branded customer portal with your provider selected for registration.</p>
+          <label className="bo-link-label" htmlFor="bo-customer-url">Customer link</label>
+          <input id="bo-customer-url" readOnly value={customerLink} onFocus={event => event.target.select()}/>
+          <div className="bo-link-actions"><button type="button" className="bo-branding-save" onClick={() => void copyLink()}>Copy Link</button><button type="button" className="bo-refresh" onClick={() => void shareLink()}>Share Link</button><a href={customerLink} target="_blank" rel="noopener noreferrer">Open Customer App ↗</a></div>
+          {linkNotice && <p role="status" className="bo-link-notice">{linkNotice}</p>}
+          <p className="bo-setup-note">This is your web app link. Play Store installation and automatic provider assignment after download will be connected in the Android phase.</p>
+        </section>}
 
         {/* OVERVIEW ERRORS */}
 
@@ -663,7 +579,7 @@ export default function BusinessOwnerDashboard({
             <section className="bo-welcome">
               <div>
                 <span className="bo-welcome-label">
-                  YOUR BUSINESS IS ACTIVE
+                  BUSINESS WORKSPACE
                 </span>
 
                 <h2>
@@ -671,16 +587,18 @@ export default function BusinessOwnerDashboard({
                 </h2>
 
                 <p>
-                  Your subscription is active.
-                  Continue setting up your VTU business.
+                  Manage your services, pricing and customer experience.
                 </p>
               </div>
 
               <span className="bo-active-badge">
-                ● Active
+                {overview.business_status}
               </span>
             </section>
 
+            <section className="bo-quick-grid" aria-label="Quick actions">
+              {([ ["branding","Branding","Logo and colors"], ["providers","API Providers","Connect a supplier"], ["plans","Data Plans","Manage selling prices"], ["app","Customer App","Copy your app link"] ] as const).map(([id,title,detail]) => <button key={id} type="button" onClick={() => navigate(id)}><span className="bo-quick-symbol">{title.slice(0,1)}</span><strong>{title}</strong><small>{detail}</small><span className="bo-quick-arrow" aria-hidden="true">↗</span></button>)}
+            </section>
             <section className="bo-stats">
               <article className="bo-stat">
                 <span>Business Status</span>
@@ -760,11 +678,7 @@ export default function BusinessOwnerDashboard({
               </button>
 
               <div className="bo-setup-note">
-                Your subscription is active.
-                Configure VTU Services and Data Plans
-                before previewing your customer store.
-                Live purchases require additional
-                payment and wallet integration.
+                Connect your API provider, enable your services and set your selling prices. Preview the customer store before sharing your link.
               </div>
             </section>
           </>

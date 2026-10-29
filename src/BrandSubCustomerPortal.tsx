@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type { User } from "@supabase/supabase-js";
@@ -343,6 +343,16 @@ function getBrand(provider: Provider | null): {
   };
 }
 
+const rememberedProviderKey = "brandsub-customer-provider-v1";
+function readRememberedProvider(): Provider | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(rememberedProviderKey) ?? "null");
+    const requestedSlug = new URLSearchParams(window.location.search).get("provider");
+    if (isProvider(value) && (!requestedSlug || value.business_slug === requestedSlug)) return value;
+  } catch { /* Start without remembered branding if storage is unavailable. */ }
+  return null;
+}
+
 export default function BrandSubCustomerPortal() {
   const [appearance, setAppearance] = useState<"light" | "dark">(() => {
     try {
@@ -354,13 +364,24 @@ export default function BrandSubCustomerPortal() {
   useEffect(() => {
     try { localStorage.setItem("brandsub-customer-appearance", appearance); } catch { /* Theme still works for this visit. */ }
   }, [appearance]);
-  const [step, setStep] = useState<Step>("landing");
+  const [step, setStep] = useState<Step>("login");
+  const [restoringSession, setRestoringSession] = useState(true);
+  const [loginIdentifier, setLoginIdentifier] = useState("");
+  const [loginKind, setLoginKind] = useState<"Phone" | "Username" | "Email">("Phone");
+  const loginLock = useRef(false);
+  const registrationIntent = useRef(Boolean(new URLSearchParams(window.location.search).get("provider")));
 
   const [providers, setProviders] =
     useState<Provider[]>([]);
 
   const [provider, setProvider] =
-    useState<Provider | null>(null);
+    useState<Provider | null>(readRememberedProvider);
+
+  useEffect(() => {
+    if (!provider) return;
+    try { localStorage.setItem(rememberedProviderKey, JSON.stringify(provider)); }
+    catch { /* Branding still works for the current visit. */ }
+  }, [provider]);
 
   const [form, setForm] =
     useState<FormFields>(emptyForm);
@@ -382,7 +403,13 @@ export default function BrandSubCustomerPortal() {
   const [notice, setNotice] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const [resolvedLogo, setResolvedLogo] = useState<{ key: string; url: string } | null>(null);
+  const [resolvedLogo, setResolvedLogo] = useState<{ key: string; url: string } | null>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("brandsub-customer-logo-v1") ?? "null");
+      if (saved && typeof saved.key === "string" && typeof saved.url === "string" && saved.expiresAt > Date.now() && saved.url.startsWith("https://")) return {key:saved.key,url:saved.url};
+    } catch { /* Fetch the logo normally. */ }
+    return null;
+  });
   const logoKey = `${provider?.business_id ?? ""}:${provider?.logo_path ?? ""}`;
   useEffect(() => {
     let cancelled = false;
@@ -392,7 +419,13 @@ export default function BrandSubCustomerPortal() {
     const refreshLogo = async () => {
       try {
         const result = await customerDb.storage.from("brandsub-logos").createSignedUrl(path, 900);
-        if (!cancelled) setResolvedLogo(!result.error && result.data?.signedUrl ? {key: logoKey, url: result.data.signedUrl} : null);
+        if (!cancelled) {
+          const logo = !result.error && result.data?.signedUrl ? {key:logoKey,url:result.data.signedUrl} : null;
+          setResolvedLogo(logo);
+          if (logo) {
+            try { localStorage.setItem("brandsub-customer-logo-v1", JSON.stringify({...logo,expiresAt:Date.now()+14*60*1000})); } catch { /* Logo remains visible for this visit. */ }
+          }
+        }
       } catch { if (!cancelled) setResolvedLogo(null); }
     };
     void refreshLogo();
@@ -425,7 +458,17 @@ export default function BrandSubCustomerPortal() {
         );
       }
 
-      setProviders(data.filter(isProvider));
+      const directory = data.filter(isProvider);
+      setProviders(directory);
+      // The cached choice controls presentation only; refresh it from the server.
+      setProvider(current => {
+        if (!current) return null;
+        const fresh = directory.find(item => item.business_id === current.business_id) ?? null;
+        if (!fresh) {
+          try { localStorage.removeItem(rememberedProviderKey); } catch { /* Storage unavailable. */ }
+        }
+        return fresh;
+      });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -451,13 +494,14 @@ export default function BrandSubCustomerPortal() {
       })
       .catch((err: unknown) => {
         setError(errorMessage(err));
-      });
+      })
+      .finally(() => setRestoringSession(false));
 
     return () => subscription.unsubscribe();
   }, [loadProviders]);
 
   useEffect(() => {
-    if (provider || !providers.length) return;
+    if (user || provider || !providers.length) return;
 
     const slug = new URLSearchParams(
       window.location.search
@@ -478,78 +522,45 @@ export default function BrandSubCustomerPortal() {
           : current
       );
     }
-  }, [providers, provider]);
+  }, [providers, provider, user]);
 
   useEffect(() => {
-    if (!user || !provider) {
-      setAccount(null);
-      return;
-    }
-
+    if (!user || loadingProviders) { setAccount(null); return; }
     let cancelled = false;
-
     setAccount(null);
-    const selectedBusinessId = provider.business_id;
-    const currentUserId = user.id;
-
+    setCheckingAccount(true);
     const checkAccount = async () => {
-      setCheckingAccount(true);
-
       try {
-        const { data, error: rpcError } =
-          await customerDb.rpc(
-            "get_brandsub_customer_account",
-            {
-              p_business_id: selectedBusinessId,
-            }
-          );
-
-        if (rpcError) throw rpcError;
+        const { data: route, error: routeError } = await customerDb.rpc("brandsub_customer_login_provider");
+        if (routeError) throw routeError;
         if (cancelled) return;
-
-        if (data === null) {
-          setAccount(null);
-          setStep("complete");
-          return;
+        let selected: Provider | null = null;
+        if (route?.success === true && typeof route.business_id === "string") {
+          selected = providers.find(item => item.business_id === route.business_id) ?? null;
+          if (!selected) throw new Error("Your provider is currently unavailable. Please contact support.");
+        } else if (registrationIntent.current && provider && route?.message === "No active customer account was found.") {
+          selected = provider;
+        } else {
+          throw new Error(typeof route?.message === "string" ? route.message : "Your customer provider could not be confirmed.");
         }
-
-        if (
-          !isAccount(data) ||
-          data.business_id !== selectedBusinessId ||
-          data.user_id !== currentUserId
-        ) {
-          throw new Error(
-            "Customer account verification failed."
-          );
-        }
-
-        if (data.account_status === "blocked") {
-          throw new Error(
-            "This customer account is blocked."
-          );
-        }
-
-        setAccount(data);
-        setStep("account");
+        setProvider(selected);
+        const url = new URL(window.location.href);
+        url.searchParams.set("provider", selected.business_slug);
+        window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+        const { data, error: accountError } = await customerDb.rpc("get_brandsub_customer_account", { p_business_id: selected.business_id });
+        if (accountError) throw accountError;
+        if (cancelled) return;
+        if (data === null && registrationIntent.current) { setStep("complete"); return; }
+        if (!isAccount(data) || data.business_id !== selected.business_id || data.user_id !== user.id) throw new Error("Customer account verification failed.");
+        if (data.account_status !== "active") throw new Error("This customer account is unavailable.");
+        setAccount(data); setStep("account");
       } catch (err) {
-        if (!cancelled) {
-          setAccount(null);
-          setStep("login");
-          setError(errorMessage(err));
-        }
-      } finally {
-        if (!cancelled) {
-          setCheckingAccount(false);
-        }
-      }
+        if (!cancelled) { setAccount(null); setStep("login"); setError(errorMessage(err)); }
+      } finally { if (!cancelled) setCheckingAccount(false); }
     };
-
     void checkAccount();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id, provider?.business_id]);
+    return () => { cancelled = true; };
+  }, [user?.id, providers, loadingProviders, provider?.business_id]);
 
   function updateField(
     field: keyof FormFields,
@@ -564,6 +575,7 @@ export default function BrandSubCustomerPortal() {
   }
 
   function selectProvider(businessId: string) {
+    registrationIntent.current = true;
     const selected =
       providers.find(
         (item) => item.business_id === businessId
@@ -597,6 +609,7 @@ export default function BrandSubCustomerPortal() {
   ) {
     setError("");
     setNotice("");
+    registrationIntent.current = mode === "register";
     setStep(mode);
   }
 
@@ -604,6 +617,7 @@ export default function BrandSubCustomerPortal() {
     event: FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
+    registrationIntent.current = true;
 
     if (busy) return;
 
@@ -698,44 +712,35 @@ export default function BrandSubCustomerPortal() {
     }
   }
 
-  async function login(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (busy) return;
-
-    if (!provider) {
-      setError(
-        "Please select your provider before signing in."
-      );
-      return;
-    }
-
-    setBusy(true);
-    setError("");
-    setNotice("");
-
+    if (loginLock.current) return;
+    if (!loginIdentifier.trim() || !form.password) { setError("Enter your username, phone number or email and password."); return; }
+    registrationIntent.current = false;
+    loginLock.current = true; setBusy(true); setError(""); setNotice(""); setAccount(null);
     try {
-      const { data, error: authError } =
-        await customerDb.auth.signInWithPassword({
-          email: form.email.trim().toLowerCase(),
-          password: form.password,
-        });
-
-      if (authError) throw authError;
-
-      setForm((current) => ({
-        ...current,
-        password: "",
-      }));
-
-      setUser(data.user);
+      const { data, error: invokeError } = await customerDb.functions.invoke("brandsub-customer-login", {
+        body: { identifier: loginIdentifier.trim(), password: form.password },
+      });
+      if (invokeError) {
+        let message = "Could not sign in. Check your login details and try again.";
+        if (invokeError.context instanceof Response) {
+          try { const result = await invokeError.context.json(); if (typeof result?.message === "string") message = result.message; } catch { /* Keep safe message. */ }
+        }
+        throw new Error(message);
+      }
+      if (data?.success !== true || typeof data.business_id !== "string" || typeof data.user_id !== "string" || typeof data.session?.access_token !== "string" || typeof data.session?.refresh_token !== "string") throw new Error("The server did not confirm your login.");
+      const selected = providers.find(item => item.business_id === data.business_id);
+      if (!selected) throw new Error("Your provider is currently unavailable. Please contact support.");
+      const { data: sessionData, error: sessionError } = await customerDb.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
+      if (sessionError) throw sessionError;
+      if (sessionData.user?.id !== data.user_id) { await customerDb.auth.signOut({ scope: "local" }); throw new Error("Login session could not be confirmed."); }
+      setProvider(selected); setUser(sessionData.user);
       setNotice("Signed in successfully.");
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
+    } catch (err) { setError(errorMessage(err)); }
+    finally {
+      setForm(current => ({ ...current, password: "" }));
+      loginLock.current = false; setBusy(false);
     }
   }
 
@@ -837,6 +842,7 @@ export default function BrandSubCustomerPortal() {
 
       if (signOutError) throw signOutError;
 
+      try { sessionStorage.removeItem(`brandsub-view:${provider?.business_id}:${user?.email}`); } catch { /* Continue signing out. */ }
       setUser(null);
       setAccount(null);
       setForm(emptyForm);
@@ -939,6 +945,15 @@ export default function BrandSubCustomerPortal() {
     return data;
   }, [provider?.business_id, user?.id]);
 
+  if (restoringSession || (user && (
+    loadingProviders || checkingAccount || (step === "landing" && !account)
+  ))) {
+    return <div className="cp-root" style={brand.css} data-mode={appearance}>
+      <style>{`@keyframes cp-boot-spin{to{transform:rotate(360deg)}}.cp-boot{min-height:100dvh;background:var(--cp-secondary);color:var(--cp-on-secondary);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Outfit,system-ui,sans-serif;padding:24px}.cp-boot strong{font-size:28px;font-weight:500}.cp-boot p{font-size:13px;color:inherit;opacity:.7;margin:10px 0 38px}.cp-boot-spinner{width:25px;height:25px;border:2px solid color-mix(in srgb,var(--cp-on-secondary) 25%,transparent);border-top-color:var(--cp-on-secondary);border-radius:50%;animation:cp-boot-spin .85s linear infinite}@media(prefers-reduced-motion:reduce){.cp-boot-spinner{animation:none}}`}</style>
+      <div className="cp-boot" role="status" aria-live="polite">{brand.logo && <img src={brand.logo} alt="" style={{width:76,height:76,objectFit:"contain",borderRadius:18,marginBottom:20}}/>}<strong>{brand.name}</strong><p>Your Complete Payment Solution</p><span className="cp-boot-spinner" aria-hidden="true"/><span style={{position:"absolute",width:1,height:1,overflow:"hidden",clipPath:"inset(50%)"}}>Opening your account…</span></div>
+    </div>;
+  }
+
   const dashboardAccount =
     step === "account" && !checkingAccount && user && provider && account &&
     account.account_status === "active" &&
@@ -951,6 +966,7 @@ export default function BrandSubCustomerPortal() {
       <div className="cp-root" style={brand.css} data-mode={appearance}>
         {error && <div className="cp-toast cp-error" role="alert">{error}</div>}
         <BrandSubCustomerDashboard
+        customerPinDb={customerDb}
           key={`${provider.business_id}:${user.id}`}
           businessId={provider.business_id}
           loadCatalog={loadCustomerCatalog}
@@ -1075,7 +1091,53 @@ saveProfile={async (name, phone) => {
   }
 
   return (
-    <div className="cp-root" style={brand.css} data-mode={appearance}>
+    <div className={`cp-root${step === "login" ? " cp-login-reference" : ""}`} style={brand.css} data-mode={appearance}>
+      <style>{`
+.cp-root.cp-login-reference{min-height:100dvh;background:#f7f8fa;color:#111827;font-family:Outfit,system-ui,sans-serif;}
+.cp-root.cp-login-reference[data-mode=dark]{background:#10151e;color:#f5f7fb;}
+.cp-root.cp-login-reference .cp-nav,.cp-root.cp-login-reference .cp-footer,.cp-root.cp-login-reference .cp-back,.cp-root.cp-login-reference .cp-connected{display:none!important;}
+.cp-root.cp-login-reference .cp-auth-main{width:100%;max-width:400px;margin:0 auto;padding:74px 26px 40px;min-height:100dvh;box-sizing:border-box;}
+.cp-root.cp-login-reference .cp-center-heading{margin:0 0 30px;text-align:center;}
+.cp-root.cp-login-reference .cp-big-icon{width:76px;height:76px;border-radius:18px;margin:0 auto 30px;overflow:hidden;background:var(--cp-primary);color:var(--cp-on-primary);display:grid;place-items:center;}
+.cp-root.cp-login-reference .cp-big-icon img{width:100%;height:100%;object-fit:contain;}
+.cp-root.cp-login-reference .cp-center-heading h1{font-size:27px;line-height:1.25;font-weight:500;margin:0 0 10px;color:inherit;letter-spacing:-.7px;}
+.cp-root.cp-login-reference .cp-center-heading p{font-size:14px;color:#939ba6;line-height:1.5;margin:0;}
+.cp-root.cp-login-reference .cp-auth-panel{border:0;background:none;padding:0;border-radius:0;box-shadow:none;margin:0;}
+.cp-root.cp-login-reference .cp-auth-form{display:flex;flex-direction:column;gap:16px;}
+.cp-root.cp-login-reference .cp-login-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#f0f2f5;padding:4px;border-radius:12px;margin-bottom:10px;}
+.cp-root.cp-login-reference .cp-login-tabs button{min-height:40px;border:0;background:none;border-radius:10px;color:#939ba6;font:inherit;font-size:13px;cursor:pointer;}
+.cp-root.cp-login-reference .cp-login-tabs button[aria-pressed=true]{background:var(--cp-primary);color:var(--cp-on-primary);}
+.cp-root.cp-login-reference .cp-login-field{position:relative;display:block;margin:0;}
+.cp-root.cp-login-reference .cp-login-field .cp-input{box-sizing:border-box;width:100%;height:48px;min-height:48px;margin:0;border:1px solid #eef0f3;border-radius:12px;background:white;color:#111827;font:inherit;font-size:14px;padding:12px 42px 12px 46px;}
+.cp-root.cp-login-reference .cp-login-field .cp-input::placeholder{color:#9aa3ae;}
+.cp-root.cp-login-reference .cp-login-field-icon{position:absolute;left:14px;top:15px;pointer-events:none;display:block;width:18px;height:18px;}
+.cp-root.cp-login-reference .cp-login-field-icon svg{width:18px;height:18px;display:block;}
+.cp-root.cp-login-reference .cp-login-eye{position:absolute;right:4px;top:2px;width:42px;height:44px;display:grid;place-items:center;background:none;border:0;color:#929ba6;cursor:pointer;}
+.cp-root.cp-login-reference .cp-login-eye svg{width:19px;height:19px;}
+.cp-root.cp-login-reference .cp-login-forgot{align-self:flex-end;background:none;border:0;color:inherit;padding:0;min-height:28px;margin-top:-8px;font:inherit;font-size:13px;cursor:pointer;}
+.cp-root.cp-login-reference .cp-primary-button{background:var(--cp-primary);color:var(--cp-on-primary);width:100%;border:0;border-radius:14px;min-height:51px;font:inherit;font-size:15px;font-weight:400;margin-top:0;}
+.cp-root.cp-login-reference .cp-form-switch{font-size:13px;text-align:center;color:#939ba6;margin:4px 0 0;}
+.cp-root.cp-login-reference .cp-form-switch button{background:none;border:0;font:inherit;padding:0;min-height:30px;color:inherit;cursor:pointer;}
+.cp-root.cp-login-reference .cp-login-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+.cp-root.cp-login-reference[data-mode=dark] .cp-login-field .cp-input{background:#1a2230;color:#f5f7fb;border-color:#303b4c;}
+.cp-root.cp-login-reference[data-mode=dark] .cp-login-tabs{background:#1a2230;}
+@media(max-height:650px){.cp-root.cp-login-reference .cp-auth-main{padding-top:36px;}.cp-root.cp-login-reference .cp-big-icon{margin-bottom:20px;}}
+`}</style>
+      <style>{`
+/* Provider colors on the opening and login screens. */
+.cp-root.cp-login-reference{background:color-mix(in srgb,var(--cp-primary) 3%,#f8f9fb)!important;}
+.cp-root.cp-login-reference .cp-auth-main{background:transparent!important;}
+.cp-root.cp-login-reference .cp-big-icon{background:var(--cp-primary)!important;color:var(--cp-on-primary)!important;}
+.cp-root.cp-login-reference .cp-center-heading h1{color:var(--cp-secondary)!important;}
+.cp-root.cp-login-reference .cp-login-tabs{background:color-mix(in srgb,var(--cp-secondary) 6%,#fff)!important;}
+.cp-root.cp-login-reference .cp-login-tabs button[aria-pressed=true],.cp-root.cp-login-reference .cp-primary-button{background:var(--cp-primary)!important;color:var(--cp-on-primary)!important;}
+.cp-root.cp-login-reference .cp-login-field-icon{color:var(--cp-secondary)!important;}
+.cp-root.cp-login-reference .cp-login-field .cp-input:focus{outline:2px solid var(--cp-primary)!important;outline-offset:2px;}
+.cp-root.cp-login-reference .cp-login-forgot,.cp-root.cp-login-reference .cp-form-switch button{color:var(--cp-secondary)!important;}
+.cp-root.cp-login-reference[data-mode=dark]{background:var(--cp-dark)!important;}
+.cp-root.cp-login-reference[data-mode=dark] .cp-center-heading h1{color:var(--cp-on-secondary)!important;background:var(--cp-secondary);border-radius:10px;padding:6px;}
+.cp-root.cp-login-reference[data-mode=dark] .cp-login-field-icon,.cp-root.cp-login-reference[data-mode=dark] .cp-login-forgot,.cp-root.cp-login-reference[data-mode=dark] .cp-form-switch button{color:color-mix(in srgb,var(--cp-primary) 35%,white)!important;}
+`}</style>
       <header className="cp-nav">
         <button
           type="button"
@@ -1305,7 +1367,7 @@ saveProfile={async (name, phone) => {
               {step === "register"
                 ? "Enter your details and choose your provider"
                 : step === "login"
-                  ? "Sign in to your customer account"
+                  ? `Sign in to your ${brand.name} account`
                   : `Complete your profile with ${activeName}`}
             </p>
           </div>
@@ -1534,76 +1596,20 @@ saveProfile={async (name, phone) => {
             )}
 
             {step === "login" && (
-              <form
-                className="cp-auth-form"
-                onSubmit={(event) =>
-                  void login(event)
-                }
-              >
-                <label>
-                  Email Address
-                  <input
-                    className="cp-input"
-                    type="email"
-                    placeholder="name@example.com"
-                    value={form.email}
-                    autoComplete="email"
-                    required
-                    onChange={(event) =>
-                      updateField(
-                        "email",
-                        event.target.value
-                      )
-                    }
-                  />
+              <form className="cp-auth-form" onSubmit={event => void login(event)}>
+                <div className="cp-login-tabs" aria-label="Login method">
+                  {(["Phone", "Username", "Email"] as const).map(kind => <button type="button" key={kind} aria-pressed={loginKind === kind} disabled={busy} onClick={() => {setLoginKind(kind);setLoginIdentifier("");setError("");}}>{kind}</button>)}
+                </div>
+                <label className="cp-login-field"><span className="cp-login-sr">{loginKind}</span><span className="cp-login-field-icon" aria-hidden="true">{loginKind === "Phone" ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 3H3v4c0 8 6 14 14 14h4v-5l-5-2-2 2a15 15 0 0 1-6-6l2-2-2-5H5Z"/></svg> : loginKind === "Email" ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg>}</span>
+                  <input className="cp-input" type={loginKind === "Phone" ? "tel" : loginKind === "Email" ? "email" : "text"} placeholder={loginKind === "Phone" ? "Phone Number" : loginKind} value={loginIdentifier} autoComplete="username" autoCapitalize="none" spellCheck={false} required disabled={busy} onChange={event => setLoginIdentifier(event.target.value)}/>
                 </label>
-
-                <label>
-                  Your Provider
-                  {providerSelect}
+                <label className="cp-login-field"><span className="cp-login-sr">Password</span><span className="cp-login-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></span>
+                  <input className="cp-input" type={showPassword ? "text" : "password"} placeholder="Password" value={form.password} autoComplete="current-password" required disabled={busy} onChange={event => updateField("password", event.target.value)}/>
+                  <button type="button" className="cp-login-eye" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(v => !v)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{!showPassword && <path d="m3 3 18 18"/>}</svg></button>
                 </label>
-
-                <label>
-                  Password
-                  <input
-                    className="cp-input"
-                    type="password"
-                    placeholder="Your password"
-                    value={form.password}
-                    autoComplete="current-password"
-                    required
-                    onChange={(event) =>
-                      updateField(
-                        "password",
-                        event.target.value
-                      )
-                    }
-                  />
-                </label>
-
-                <button
-                  type="submit"
-                  className="cp-primary-button"
-                  disabled={
-                    busy || checkingAccount
-                  }
-                >
-                  {busy
-                    ? "Signing In..."
-                    : "Sign In"}
-                </button>
-
-                <p className="cp-form-switch">
-                  Don't have an account?{" "}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openAuthScreen("register")
-                    }
-                  >
-                    Sign Up
-                  </button>
-                </p>
+                <button type="button" className="cp-login-forgot" onClick={() => setNotice("Password recovery is being set up. Please contact your provider if you cannot sign in.")}>Forgot password?</button>
+                <button type="submit" className="cp-primary-button" disabled={busy || checkingAccount || loadingProviders}>{busy ? "Signing In…" : "Sign In"}</button>
+                <p className="cp-form-switch">Don't have an account? <button type="button" onClick={() => openAuthScreen("register")}>Sign Up</button></p>
               </form>
             )}
 
