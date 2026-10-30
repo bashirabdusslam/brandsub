@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import type { FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 
@@ -192,11 +192,11 @@ function BrandSubOwnerApp() {
 
         if (!data.session) {
           setMessage(
-            "An karɓi registration. Duba email ɗinka domin confirmation idan ana buƙata."
+            "Registration received. Check your email to confirm your account if required."
           );
         } else {
           setMessage(
-            "An ƙirƙiri account ɗinka cikin nasara!"
+            "Your account was created successfully!"
           );
         }
       } else {
@@ -458,12 +458,12 @@ function BrandSubOwnerApp() {
   );
 }
 
-// Separate the public Customer Portal from Business Owner/Admin auth.
-// This also prevents owner auth hooks from handling customer callback URLs.
+// Native apps open the customer portal on every path.
+// On the web, /customer opens the customer portal; other paths use owner/admin auth.
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
 
-  if (path === "/customer") {
+  if (Capacitor.isNativePlatform() || path === "/customer") {
     return <BrandSubCustomerPortal />;
   }
 

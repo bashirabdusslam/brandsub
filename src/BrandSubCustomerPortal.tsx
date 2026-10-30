@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -949,7 +948,7 @@ export default function BrandSubCustomerPortal() {
     loadingProviders || checkingAccount || (step === "landing" && !account)
   ))) {
     return <div className="cp-root" style={brand.css} data-mode={appearance}>
-      <style>{`@keyframes cp-boot-spin{to{transform:rotate(360deg)}}.cp-boot{min-height:100dvh;background:var(--cp-secondary);color:var(--cp-on-secondary);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Outfit,system-ui,sans-serif;padding:24px}.cp-boot strong{font-size:28px;font-weight:500}.cp-boot p{font-size:13px;color:inherit;opacity:.7;margin:10px 0 38px}.cp-boot-spinner{width:25px;height:25px;border:2px solid color-mix(in srgb,var(--cp-on-secondary) 25%,transparent);border-top-color:var(--cp-on-secondary);border-radius:50%;animation:cp-boot-spin .85s linear infinite}@media(prefers-reduced-motion:reduce){.cp-boot-spinner{animation:none}}`}</style>
+      
       <div className="cp-boot" role="status" aria-live="polite">{brand.logo && <img src={brand.logo} alt="" style={{width:76,height:76,objectFit:"contain",borderRadius:18,marginBottom:20}}/>}<strong>{brand.name}</strong><p>Your Complete Payment Solution</p><span className="cp-boot-spinner" aria-hidden="true"/><span style={{position:"absolute",width:1,height:1,overflow:"hidden",clipPath:"inset(50%)"}}>Opening your account…</span></div>
     </div>;
   }
@@ -1091,53 +1090,9 @@ saveProfile={async (name, phone) => {
   }
 
   return (
-    <div className={`cp-root${step === "login" ? " cp-login-reference" : ""}`} style={brand.css} data-mode={appearance}>
-      <style>{`
-.cp-root.cp-login-reference{min-height:100dvh;background:#f7f8fa;color:#111827;font-family:Outfit,system-ui,sans-serif;}
-.cp-root.cp-login-reference[data-mode=dark]{background:#10151e;color:#f5f7fb;}
-.cp-root.cp-login-reference .cp-nav,.cp-root.cp-login-reference .cp-footer,.cp-root.cp-login-reference .cp-back,.cp-root.cp-login-reference .cp-connected{display:none!important;}
-.cp-root.cp-login-reference .cp-auth-main{width:100%;max-width:400px;margin:0 auto;padding:74px 26px 40px;min-height:100dvh;box-sizing:border-box;}
-.cp-root.cp-login-reference .cp-center-heading{margin:0 0 30px;text-align:center;}
-.cp-root.cp-login-reference .cp-big-icon{width:76px;height:76px;border-radius:18px;margin:0 auto 30px;overflow:hidden;background:var(--cp-primary);color:var(--cp-on-primary);display:grid;place-items:center;}
-.cp-root.cp-login-reference .cp-big-icon img{width:100%;height:100%;object-fit:contain;}
-.cp-root.cp-login-reference .cp-center-heading h1{font-size:27px;line-height:1.25;font-weight:500;margin:0 0 10px;color:inherit;letter-spacing:-.7px;}
-.cp-root.cp-login-reference .cp-center-heading p{font-size:14px;color:#939ba6;line-height:1.5;margin:0;}
-.cp-root.cp-login-reference .cp-auth-panel{border:0;background:none;padding:0;border-radius:0;box-shadow:none;margin:0;}
-.cp-root.cp-login-reference .cp-auth-form{display:flex;flex-direction:column;gap:16px;}
-.cp-root.cp-login-reference .cp-login-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#f0f2f5;padding:4px;border-radius:12px;margin-bottom:10px;}
-.cp-root.cp-login-reference .cp-login-tabs button{min-height:40px;border:0;background:none;border-radius:10px;color:#939ba6;font:inherit;font-size:13px;cursor:pointer;}
-.cp-root.cp-login-reference .cp-login-tabs button[aria-pressed=true]{background:var(--cp-primary);color:var(--cp-on-primary);}
-.cp-root.cp-login-reference .cp-login-field{position:relative;display:block;margin:0;}
-.cp-root.cp-login-reference .cp-login-field .cp-input{box-sizing:border-box;width:100%;height:48px;min-height:48px;margin:0;border:1px solid #eef0f3;border-radius:12px;background:white;color:#111827;font:inherit;font-size:14px;padding:12px 42px 12px 46px;}
-.cp-root.cp-login-reference .cp-login-field .cp-input::placeholder{color:#9aa3ae;}
-.cp-root.cp-login-reference .cp-login-field-icon{position:absolute;left:14px;top:15px;pointer-events:none;display:block;width:18px;height:18px;}
-.cp-root.cp-login-reference .cp-login-field-icon svg{width:18px;height:18px;display:block;}
-.cp-root.cp-login-reference .cp-login-eye{position:absolute;right:4px;top:2px;width:42px;height:44px;display:grid;place-items:center;background:none;border:0;color:#929ba6;cursor:pointer;}
-.cp-root.cp-login-reference .cp-login-eye svg{width:19px;height:19px;}
-.cp-root.cp-login-reference .cp-login-forgot{align-self:flex-end;background:none;border:0;color:inherit;padding:0;min-height:28px;margin-top:-8px;font:inherit;font-size:13px;cursor:pointer;}
-.cp-root.cp-login-reference .cp-primary-button{background:var(--cp-primary);color:var(--cp-on-primary);width:100%;border:0;border-radius:14px;min-height:51px;font:inherit;font-size:15px;font-weight:400;margin-top:0;}
-.cp-root.cp-login-reference .cp-form-switch{font-size:13px;text-align:center;color:#939ba6;margin:4px 0 0;}
-.cp-root.cp-login-reference .cp-form-switch button{background:none;border:0;font:inherit;padding:0;min-height:30px;color:inherit;cursor:pointer;}
-.cp-root.cp-login-reference .cp-login-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
-.cp-root.cp-login-reference[data-mode=dark] .cp-login-field .cp-input{background:#1a2230;color:#f5f7fb;border-color:#303b4c;}
-.cp-root.cp-login-reference[data-mode=dark] .cp-login-tabs{background:#1a2230;}
-@media(max-height:650px){.cp-root.cp-login-reference .cp-auth-main{padding-top:36px;}.cp-root.cp-login-reference .cp-big-icon{margin-bottom:20px;}}
-`}</style>
-      <style>{`
-/* Provider colors on the opening and login screens. */
-.cp-root.cp-login-reference{background:color-mix(in srgb,var(--cp-primary) 3%,#f8f9fb)!important;}
-.cp-root.cp-login-reference .cp-auth-main{background:transparent!important;}
-.cp-root.cp-login-reference .cp-big-icon{background:var(--cp-primary)!important;color:var(--cp-on-primary)!important;}
-.cp-root.cp-login-reference .cp-center-heading h1{color:var(--cp-secondary)!important;}
-.cp-root.cp-login-reference .cp-login-tabs{background:color-mix(in srgb,var(--cp-secondary) 6%,#fff)!important;}
-.cp-root.cp-login-reference .cp-login-tabs button[aria-pressed=true],.cp-root.cp-login-reference .cp-primary-button{background:var(--cp-primary)!important;color:var(--cp-on-primary)!important;}
-.cp-root.cp-login-reference .cp-login-field-icon{color:var(--cp-secondary)!important;}
-.cp-root.cp-login-reference .cp-login-field .cp-input:focus{outline:2px solid var(--cp-primary)!important;outline-offset:2px;}
-.cp-root.cp-login-reference .cp-login-forgot,.cp-root.cp-login-reference .cp-form-switch button{color:var(--cp-secondary)!important;}
-.cp-root.cp-login-reference[data-mode=dark]{background:var(--cp-dark)!important;}
-.cp-root.cp-login-reference[data-mode=dark] .cp-center-heading h1{color:var(--cp-on-secondary)!important;background:var(--cp-secondary);border-radius:10px;padding:6px;}
-.cp-root.cp-login-reference[data-mode=dark] .cp-login-field-icon,.cp-root.cp-login-reference[data-mode=dark] .cp-login-forgot,.cp-root.cp-login-reference[data-mode=dark] .cp-form-switch button{color:color-mix(in srgb,var(--cp-primary) 35%,white)!important;}
-`}</style>
+    <div className={`cp-root cp-step-${step}${step === "login" ? " cp-login-reference" : ""}`} style={brand.css} data-mode={appearance}>
+      
+      
       <header className="cp-nav">
         <button
           type="button"
