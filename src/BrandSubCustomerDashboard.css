@@ -1083,3 +1083,86 @@
 @media(prefers-reduced-motion:reduce) {.cd-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important;}}
 
 .cd-root.cd-reference-view .cd-primary > svg {width:21px;height:21px;flex:0 0 21px;}
+
+/* Reference proportions: 360 CSS pixels wide; type stays readable at every width. */
+.cd-root.cd-reference-view {font-size:15px;line-height:1.5;font-weight:400;--cd-muted:#75818f;}
+.cd-root.cd-reference-view[data-mode=dark] {--cd-muted:#aab6c5;}
+.cd-root.cd-reference-view .cd-shell {min-height:100dvh;}
+.cd-root.cd-reference-view .cd-content {min-height:calc(100dvh - 74px);}
+.cd-root.cd-reference-view.cd-home-view .cd-header-home {
+  box-sizing:border-box;height:74px!important;min-height:74px!important;
+  padding:12px 20px 18px!important;gap:12px;
+}
+.cd-root.cd-reference-view.cd-home-view :is(.cd-home-avatar,.cd-home-bell) {width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px;border-radius:15px!important;}
+.cd-root.cd-reference-view.cd-home-view .cd-home-avatar {font-size:20px;font-weight:500;}
+.cd-root.cd-reference-view.cd-home-view .cd-home-welcome {flex:1;min-width:0;}
+.cd-root.cd-reference-view.cd-home-view .cd-home-welcome small {font-size:13px!important;line-height:18px!important;letter-spacing:.25px;}
+.cd-root.cd-reference-view.cd-home-view .cd-home-welcome strong {font-size:20px!important;font-weight:400!important;line-height:25px!important;letter-spacing:0;}
+.cd-root.cd-reference-view.cd-home-view .cd-content {margin-top:-18px!important;padding:20px 20px calc(90px + env(safe-area-inset-bottom))!important;border-radius:27px 27px 0 0!important;}
+.cd-root.cd-reference-view.cd-home-view .cd-wallet {
+  box-sizing:border-box;min-height:174px;padding:22px!important;margin:0 0 20px!important;
+  border-radius:23px!important;
+  background:linear-gradient(115deg,var(--cd-brand),color-mix(in srgb,var(--cd-brand) 84%,var(--cd-on-brand)))!important;
+  box-shadow:0 12px 25px color-mix(in srgb,var(--cd-brand) 18%,transparent)!important;
+}
+.cd-root.cd-reference-view.cd-home-view .cd-wallet>.cd-between {font-size:14px!important;line-height:21px!important;min-height:21px;}
+.cd-root.cd-reference-view.cd-home-view .cd-wallet>.cd-between button {padding:0!important;min-height:21px!important;width:24px;height:21px;display:grid;place-items:center;}
+.cd-root.cd-reference-view.cd-home-view .cd-wallet>.cd-between svg {width:20px;height:20px;}
+.cd-root.cd-reference-view.cd-home-view .cd-wallet>strong {font-size:34px!important;line-height:41px!important;font-weight:500!important;letter-spacing:-.5px;margin:10px 0 17px!important;}
+.cd-root.cd-reference-view.cd-home-view .cd-wallet-actions {margin:0!important;gap:10px;}
+.cd-root.cd-reference-view.cd-home-view .cd-wallet-actions button {min-height:42px;height:42px;padding:9px 8px;border:0;border-radius:13px;font-size:15px!important;font-weight:400;line-height:22px;}
+.cd-root.cd-reference-view.cd-home-view .cd-wallet-actions svg {width:18px;height:18px;}
+.cd-root.cd-reference-view.cd-home-view .cd-announcement {
+  box-sizing:border-box;min-height:78px;margin:0 2px!important;padding:17px 20px!important;
+  display:flex;align-items:center;gap:14px;border-radius:18px!important;
+  background:linear-gradient(105deg,color-mix(in srgb,var(--cd-brand) 7%,var(--cd-card)),color-mix(in srgb,var(--cd-brand) 2%,var(--cd-card)))!important;
+}
+.cd-root.cd-reference-view.cd-home-view .cd-announcement>span {display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px!important;}
+.cd-root.cd-reference-view.cd-home-view .cd-announcement>span svg {display:block;width:21px;height:21px;}
+.cd-root.cd-reference-view.cd-home-view .cd-announcement>div {min-width:0;flex:1;}
+.cd-root.cd-reference-view.cd-home-view .cd-announcement strong {display:block;font-size:15px!important;font-weight:400!important;line-height:21px!important;letter-spacing:0;}
+.cd-root.cd-reference-view.cd-home-view .cd-banner-dots {display:flex;align-items:center;justify-content:center;gap:5px;height:16px;margin:6px 0 23px!important;}
+.cd-root.cd-reference-view.cd-home-view .cd-banner-dots button {display:grid;place-items:center;min-height:16px;height:16px;width:6px;padding:0;border:0;background:transparent;}
+.cd-root.cd-reference-view.cd-home-view .cd-banner-dots button:after {content:"";width:6px;height:3px;background:color-mix(in srgb,var(--cd-brand) 15%,var(--cd-card));border-radius:3px;}
+.cd-root.cd-reference-view.cd-home-view .cd-banner-dots button[aria-pressed=true] {width:20px;}
+.cd-root.cd-reference-view.cd-home-view .cd-banner-dots button[aria-pressed=true]:after {width:20px;height:3px;}
+.cd-root.cd-reference-view.cd-home-view .cd-section-title {margin:0!important;min-height:26px;}
+.cd-root.cd-reference-view.cd-home-view .cd-section-title h2 {display:flex;align-items:center;gap:9px;font-size:18px!important;font-weight:400!important;line-height:26px;letter-spacing:0;}
+.cd-root.cd-reference-view.cd-home-view .cd-section-title h2>svg {width:17px;height:17px;margin:0;flex:0 0 17px;}
+.cd-root.cd-reference-view.cd-home-view .cd-services {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px!important;margin:40px 0 0!important;}
+.cd-root.cd-reference-view.cd-home-view .cd-services button {display:flex;align-items:center;flex-direction:column;min-width:0;padding:0!important;gap:10px!important;background:transparent;border:0;}
+.cd-root.cd-reference-view.cd-home-view .cd-service-icon {width:52px!important;height:52px!important;border-radius:16px!important;}
+.cd-root.cd-reference-view.cd-home-view .cd-service-icon svg {width:25px!important;height:25px!important;stroke-width:2;}
+.cd-root.cd-reference-view.cd-home-view .cd-services strong {font-size:13px!important;line-height:20px!important;font-weight:400!important;white-space:nowrap;}
+.cd-root.cd-reference-view.cd-home-view .cd-services small {display:none!important;}
+.cd-root.cd-reference-view.cd-home-view .cd-home-transactions {margin:30px 0 0!important;}
+.cd-root.cd-reference-view.cd-home-view .cd-home-transactions .cd-section-title {margin:0 2px 15px!important;}
+.cd-root.cd-reference-view.cd-home-view .cd-home-transactions .cd-link {font-size:14px!important;font-weight:400;}
+.cd-root.cd-reference-view.cd-home-view .cd-home-history {min-height:68px;border-radius:21px!important;}
+.cd-root.cd-reference-view.cd-home-view .cd-home-history .cd-empty {padding:14px 12px;}
+.cd-root.cd-reference-view.cd-home-view .cd-home-history .cd-empty h3 {font-size:14px;line-height:20px;margin:0;font-weight:500;}
+.cd-root.cd-reference-view.cd-home-view .cd-home-history .cd-empty p {font-size:12px;line-height:18px;margin:3px 0 0;}
+.cd-root.cd-reference-view .cd-bottom {min-height:64px;padding:9px 8px max(7px,env(safe-area-inset-bottom))!important;}
+.cd-root.cd-reference-view .cd-bottom button {min-height:48px;padding:6px 2px 0;gap:4px!important;font-size:12px!important;font-weight:400!important;line-height:17px!important;}
+.cd-root.cd-reference-view .cd-bottom svg {width:23px!important;height:23px!important;}
+.cd-root.cd-reference-view .cd-bottom button[aria-current=page] {font-weight:500!important;}
+.cd-root.cd-reference-view .cd-header:not(.cd-header-home) {height:64px;min-height:64px;}
+.cd-root.cd-reference-view .cd-header h1 {font-size:22px;font-weight:500;line-height:28px;}
+.cd-root.cd-reference-view h2 {font-size:18px;line-height:25px;font-weight:500;}
+.cd-root.cd-reference-view .cd-account-row strong {font-size:16px;line-height:22px;font-weight:400;}
+.cd-root.cd-reference-view .cd-account-row small {font-size:13px;line-height:18px;}
+.cd-root.cd-reference-view .cd-fields label {font-size:12px;font-weight:400;}
+.cd-root.cd-reference-view .cd-fields :is(input,select) {font-size:15px!important;font-weight:400!important;line-height:22px;}
+.cd-root.cd-reference-view .cd-primary {font-size:17px;font-weight:500;}
+.cd-root.cd-reference-view .cd-account-sheet :is(h2,h3) {font-size:20px;font-weight:500;}
+@media(min-width:430px) {
+  .cd-root.cd-reference-view.cd-home-view .cd-announcement strong {max-width:250px;}
+  .cd-root.cd-reference-view.cd-home-view .cd-wallet>strong {font-size:36px!important;}
+}
+@media(max-width:340px) {
+  .cd-root.cd-reference-view.cd-home-view .cd-content {padding-left:15px!important;padding-right:15px!important;}
+  .cd-root.cd-reference-view.cd-home-view .cd-wallet {padding:19px!important;}
+  .cd-root.cd-reference-view.cd-home-view .cd-announcement {padding:15px!important;gap:11px;}
+  .cd-root.cd-reference-view.cd-home-view .cd-services {gap:6px!important;}
+  .cd-root.cd-reference-view.cd-home-view .cd-services strong {font-size:12px!important;}
+}

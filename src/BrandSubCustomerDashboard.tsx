@@ -921,7 +921,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
   const [rewardTab, setRewardTab] = useState("Overview");
   const [hidden, setHidden] = useState(false);
   const [fundingOpen, setFundingOpen] = useState(false);
-  const [bannerIndex, setBannerIndex] = useState(1);
+  const [bannerIndex, setBannerIndex] = useState(0);
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
 
   const primary = color(props.primaryColor, "#2563EB");
@@ -1009,7 +1009,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
   />;
 
   return (
-    <div className={`cd-root${!service && tab === "home" ? " cd-home-view" : ""}${service ? " cd-service-view" : ""} cd-reference-view`} style={theme} data-mode={props.appearance ?? "light"}>
+    <div className={`cd-root${!service && tab === "home" ? " cd-home-view" : ""}${service ? " cd-service-view" : ""} cd-reference-view`} style={theme} data-mode={props.appearance ?? "light"} data-tab={tab}>
       
       
       
@@ -1088,7 +1088,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
             <>
               {tab === "home" && <>
                 {walletCard}
-                <section className="cd-announcement"><span aria-hidden="true"><HomeIcon name="tag"/></span><div><strong>{["Manage your everyday payments", "Airtime and data from your provider", "Fund your wallet by bank transfer", "View your wallet activity in History"][bannerIndex]}</strong></div></section>
+                <section className="cd-announcement"><span aria-hidden="true"><AppIcon name="home"/></span><div><strong>{["Pay your bills from the comfort of your home", "Airtime and data from your provider", "Fund your wallet by bank transfer", "View your wallet activity in History"][bannerIndex]}</strong></div></section>
                 <div className="cd-banner-dots" aria-label="Announcements">{[0,1,2,3].map(index => <button key={index} type="button" aria-label={`Show announcement ${index + 1}`} aria-pressed={bannerIndex === index} onClick={() => setBannerIndex(index)}/>)}</div>
                 <section>
                   <div className="cd-section-title"><h2><HomeIcon name="grid"/> Quick Actions</h2></div>

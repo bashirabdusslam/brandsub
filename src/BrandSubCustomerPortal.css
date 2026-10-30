@@ -1380,3 +1380,13 @@
 .cp-root.cp-root.cp-login-reference[data-mode=dark] :is(.cp-login-field-icon,.cp-login-forgot,.cp-form-switch button) {color:color-mix(in srgb,var(--cp-primary) 40%,white)!important;}
 @media(max-height:680px) {.cp-root.cp-root.cp-login-reference .cp-auth-main{padding-top:32px}.cp-root.cp-root.cp-login-reference .cp-big-icon{margin-bottom:20px}}
 @media(prefers-reduced-motion:reduce) {.cp-root *{transition:none!important;animation:none!important;}}
+
+/* Match the customer's reference type scale across sign-in and registration. */
+.cp-root.cp-root {font-family:Outfit,system-ui,sans-serif!important;letter-spacing:0;font-weight:400;}
+.cp-root.cp-root :is(p,small,label,input,select) {font-weight:400!important;}
+.cp-root.cp-root.cp-login-reference .cp-center-heading h1 {font-size:29px;line-height:36px;font-weight:600;letter-spacing:-.5px;}
+.cp-root.cp-root.cp-login-reference .cp-center-heading p {font-size:15px;line-height:22px;color:#788491;}
+.cp-root.cp-root.cp-login-reference .cp-login-tabs button {font-size:16px;line-height:23px;font-weight:400;}
+.cp-root.cp-root.cp-login-reference .cp-login-field .cp-input {font-size:16px!important;line-height:24px;font-weight:400!important;}
+.cp-root.cp-root.cp-login-reference .cp-primary-button {font-size:17px;line-height:24px;font-weight:500;}
+.cp-root.cp-root.cp-login-reference .cp-form-switch {font-size:14px;font-weight:400;}
