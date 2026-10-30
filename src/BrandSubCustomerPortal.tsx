@@ -1,8 +1,15 @@
+import "./CustomerBiometric.css";
+import { useCustomerBiometricLock } from "./useCustomerBiometricLock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type { User } from "@supabase/supabase-js";
 import "./BrandSubCustomerPortal.css";
+import { useProviderSystemTheme } from "./useProviderSystemTheme";
+import { useProviderLauncher } from "./useProviderLauncher";
+import { useInstallProvider, markInstallProviderApplied } from "./useInstallProvider";
+import { useCustomerBrowserNavigation } from "./useCustomerBrowserNavigation";
+import { useCustomerAndroidBack } from "./useCustomerAndroidBack";
 import BrandSubCustomerDashboard from "./BrandSubCustomerDashboard";
 const customerDb = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -365,6 +372,11 @@ export default function BrandSubCustomerPortal() {
   }, [appearance]);
   const [step, setStep] = useState<Step>("login");
   const [restoringSession, setRestoringSession] = useState(true);
+  const installReferral = useInstallProvider();
+  const [installSelectionReady, setInstallSelectionReady] = useState(false);
+  const [downloadProviderSlug, setDownloadProviderSlug] = useState<string | null>(null);
+  const installChoiceHandled = useRef(false);
+
   const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginKind, setLoginKind] = useState<"Phone" | "Username" | "Email">("Phone");
   const loginLock = useRef(false);
@@ -387,6 +399,7 @@ export default function BrandSubCustomerPortal() {
 
   const [user, setUser] =
     useState<User | null>(null);
+  const biometric = useCustomerBiometricLock(user?.id ?? null);
 
   const [account, setAccount] =
     useState<Account | null>(null);
@@ -401,6 +414,39 @@ export default function BrandSubCustomerPortal() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
+  useCustomerBrowserNavigation({
+    scope: "customer-auth",
+    snapshot: { step },
+    enabled: !restoringSession && !user,
+    restore: (value) => {
+      if (busy || loginLock.current) return false;
+      if (!value || typeof value !== "object" || !("step" in value)) return false;
+      const next = value.step;
+      if (next !== "landing" && next !== "login" && next !== "register" && next !== "verify") return false;
+      setStep(next);
+      setShowPassword(false);
+      setError("");
+      setNotice("");
+      return true;
+    },
+  });
+
+
+  useCustomerAndroidBack(() => {
+    if (busy || restoringSession || checkingAccount || loginLock.current) return true;
+    // Keep incomplete verification/profile completion in the current safe flow.
+    if (user && (step === "complete" || step === "verify")) return true;
+    if (step === "register" || step === "landing" || step === "verify") {
+      setStep("login");
+      setError("");
+      setNotice("");
+      setShowPassword(false);
+      return true;
+    }
+    return false;
+  });
+
 
   const [resolvedLogo, setResolvedLogo] = useState<{ key: string; url: string } | null>(() => {
     try {
@@ -435,6 +481,12 @@ export default function BrandSubCustomerPortal() {
     () => getBrand(provider ? { ...provider, logo_url: resolvedLogo?.key === logoKey ? resolvedLogo.url : provider.logo_url } : null),
     [provider, resolvedLogo, logoKey]
   );
+
+  const systemThemeColors = brand.css as CSSProperties & Record<string, string>;
+  // Extend the provider's header color into the status and gesture bars.
+  useProviderSystemTheme(systemThemeColors["--cp-secondary"] || systemThemeColors["--cp-primary"] || "#0F172A");
+
+  useProviderLauncher(provider?.business_id, !loadingProviders && !restoringSession && !checkingAccount);
 
   const activeName =
     provider?.business_name ?? "Your Provider";
@@ -499,8 +551,53 @@ export default function BrandSubCustomerPortal() {
     return () => subscription.unsubscribe();
   }, [loadProviders]);
 
+  // Referrals select a published provider for a new registration only.
+  // Authenticated accounts continue through the server's membership lookup below.
   useEffect(() => {
-    if (user || provider || !providers.length) return;
+    if (!installReferral.ready || restoringSession || loadingProviders) return;
+    if (user) {
+      setDownloadProviderSlug(null);
+      setInstallSelectionReady(true);
+      installChoiceHandled.current = true;
+      return;
+    }
+    if (installChoiceHandled.current) return;
+    const explicit = new URLSearchParams(window.location.search).get("provider");
+    const remembered = readRememberedProvider();
+    const slug = explicit || (!installReferral.consumed ? installReferral.providerSlug : "")
+      || remembered?.business_slug || installReferral.providerSlug;
+    if (!slug) {
+      installChoiceHandled.current = true;
+      setInstallSelectionReady(true);
+      return;
+    }
+    const selected = providers.find(item => item.business_slug === slug);
+    const isDownloadChoice = Boolean(explicit || installReferral.providerSlug === slug);
+    if (!selected) {
+      if (isDownloadChoice) {
+        setProvider(null);
+        setDownloadProviderSlug(slug);
+        setError("The provider in your download link is currently unavailable. Please contact support.");
+      }
+      setInstallSelectionReady(true);
+      return;
+    }
+    if (isDownloadChoice) {
+      setDownloadProviderSlug(selected.business_slug);
+      registrationIntent.current = true;
+    }
+    setProvider(selected);
+    const url = new URL(window.location.href);
+    url.searchParams.set("provider", selected.business_slug);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (installReferral.providerSlug) void markInstallProviderApplied(installReferral.providerSlug);
+    installChoiceHandled.current = true;
+    setInstallSelectionReady(true);
+  }, [installReferral.ready, installReferral.providerSlug, installReferral.consumed,
+      restoringSession, loadingProviders, providers, user?.id]);
+
+  useEffect(() => {
+    if (!installSelectionReady || user || provider || !providers.length) return;
 
     const slug = new URLSearchParams(
       window.location.search
@@ -521,7 +618,7 @@ export default function BrandSubCustomerPortal() {
           : current
       );
     }
-  }, [providers, provider, user]);
+  }, [providers, provider, user, installSelectionReady]);
 
   useEffect(() => {
     if (!user || loadingProviders) { setAccount(null); return; }
@@ -619,6 +716,11 @@ export default function BrandSubCustomerPortal() {
     registrationIntent.current = true;
 
     if (busy) return;
+
+    if (downloadProviderSlug && provider?.business_slug !== downloadProviderSlug) {
+      setError("Your download provider is unavailable. Please contact support.");
+      return;
+    }
 
     if (!provider) {
       setError(
@@ -944,7 +1046,7 @@ export default function BrandSubCustomerPortal() {
     return data;
   }, [provider?.business_id, user?.id]);
 
-  if (restoringSession || (user && (
+  if (!installSelectionReady || restoringSession || (user && (
     loadingProviders || checkingAccount || (step === "landing" && !account)
   ))) {
     return <div className="cp-root" style={brand.css} data-mode={appearance}>
@@ -959,12 +1061,33 @@ export default function BrandSubCustomerPortal() {
     account.user_id === user.id &&
     account.business_id === provider.business_id ? account : null;
 
+  if (dashboardAccount && user && provider && (!biometric.ready || biometric.locked)) {
+    return <div className="cp-root" style={brand.css} data-mode={appearance}>
+      <main className="cp-biometric-lock">
+        {brand.logo && <img src={brand.logo} alt=""/>}
+        <h1>{brand.name}</h1><h2>Unlock your account</h2>
+        <p>Confirm your fingerprint to continue.</p>
+        {biometric.error && <p role="alert">{biometric.error}</p>}
+        <button type="button" className="cp-primary-button" disabled={biometric.busy || !biometric.ready} onClick={() => { void biometric.unlock(); }}>{biometric.busy ? "Checking fingerprint…" : "Unlock with fingerprint"}</button>
+        <button type="button" className="cp-link-button" disabled={biometric.busy || busy} onClick={() => { void logout(); }}>Sign out and use password</button>
+      </main>
+    </div>;
+  }
+
   if (dashboardAccount && user && provider) {
     const colors = brand.css as Record<string, string>;
     return (
       <div className="cp-root" style={brand.css} data-mode={appearance}>
         {error && <div className="cp-toast cp-error" role="alert">{error}</div>}
         <BrandSubCustomerDashboard
+          loadProviderContacts={async () => {
+            const { data, error: contactError } = await customerDb.rpc(
+              "brandsub_customer_provider_contacts", { p_business_id: provider.business_id },
+            );
+            if (contactError) throw new Error("Provider contact details are unavailable.");
+            return data;
+          }}
+          biometric={biometric}
         customerPinDb={customerDb}
           key={`${provider.business_id}:${user.id}`}
           businessId={provider.business_id}
@@ -1450,10 +1573,13 @@ saveProfile={async (name, phone) => {
                   />
                 </label>
 
-                <label>
-                  Select Provider
-                  {providerSelect}
-                </label>
+                {downloadProviderSlug ? (
+                  <div className="cp-connected" role="status">
+                    <div><strong>{provider?.business_name ?? "Provider unavailable"}</strong>
+                      <small>Connected through your provider link</small></div>
+                    <span className="cp-connected-check" aria-hidden="true">✓</span>
+                  </div>
+                ) : <label>Select Provider{providerSelect}</label>}
 
                 <label>
                   Password

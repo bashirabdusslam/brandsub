@@ -3,7 +3,15 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'com.brandsub.app',
   appName: 'BrandSub',
-  webDir: 'dist'
+  webDir: 'dist',
+  plugins: {
+    SystemBars: {
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover',
+      style: 'DARK',
+      hidden: false,
+    },
+  },
 };
 
 export default config;

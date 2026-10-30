@@ -1,0 +1,5 @@
+.cp-biometric-lock { min-height:100dvh; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:16px; padding:32px 24px; box-sizing:border-box; text-align:center; background:var(--cp-bg, #f8f9fb); color:var(--cp-text, #111827); }
+.cp-biometric-lock img { width:80px; height:80px; object-fit:contain; border-radius:20px; }
+.cp-biometric-lock h1,.cp-biometric-lock h2,.cp-biometric-lock p { margin:0; overflow-wrap:anywhere; }
+.cp-biometric-lock h1 { font-size:24px; } .cp-biometric-lock h2 { font-size:20px; font-weight:500; }
+.cp-biometric-lock button { max-width:360px; width:100%; } .cp-biometric-lock [role=alert] { max-width:360px; font-size:14px; line-height:1.6; }

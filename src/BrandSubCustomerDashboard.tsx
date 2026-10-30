@@ -1,7 +1,9 @@
+import CustomerProviderContact from "./CustomerProviderContact";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import "./BrandSubCustomerDashboard.css";
+import "./CustomerProfile.css";
 import { parseWallet, formatKobo } from "./BrandSubWallet";
 import type { WalletOverview } from "./BrandSubWallet";
 
@@ -14,6 +16,8 @@ type BankAccount = {
 };
 
 type Props = {
+  loadProviderContacts: () => Promise<unknown>;
+  biometric?: { native: boolean; enabled: boolean; busy: boolean; error: string; toggle: () => Promise<void> };
   customerPinDb?: SupabaseClient;
   businessId: string;
   loadCatalog: () => Promise<unknown>;
@@ -447,13 +451,14 @@ function parseProfile(value: unknown, businessId: string): CustomerProfile {
   if (!record(value) || value.business_id !== businessId || typeof value.display_name !== "string" || !value.display_name.trim() || (value.phone_number !== null && typeof value.phone_number !== "string") || (value.username !== null && typeof value.username !== "string") || typeof value.updated_at !== "string") throw new Error("Invalid profile response.");
   return value as CustomerProfile;
 }
-function ProfileEditor({businessId, load, save, onSaved, onBusy}: {
-  businessId: string; load: NonNullable<Props["loadProfile"]>; save: NonNullable<Props["saveProfile"]>;
+function ProfileEditor({businessId, email, load, save, onSaved, onBusy}: {
+  businessId: string; email: string; load: NonNullable<Props["loadProfile"]>; save: NonNullable<Props["saveProfile"]>;
   onSaved: (name: string) => void; onBusy: (busy: boolean) => void;
 }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [username, setUsername] = useState<string | null>(null);
+  const [savedValues, setSavedValues] = useState({ name: "", phone: "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   useEffect(() => { onBusy(saving); return () => onBusy(false); }, [saving, onBusy]);
@@ -472,13 +477,16 @@ function ProfileEditor({businessId, load, save, onSaved, onBusy}: {
       const profile = parseProfile(value, businessId);
       if (generation.current !== id) return;
       setName(profile.display_name); setPhone(profile.phone_number ?? ""); setUsername(profile.username); setReady(true);
+      setSavedValues({ name: profile.display_name, phone: profile.phone_number ?? "" });
       callbacks.current.onSaved(profile.display_name);
     }).catch((cause: unknown) => { if (generation.current === id) setError(message(cause)); })
       .finally(() => { if (generation.current === id) setLoading(false); });
     return () => { generation.current++; };
   }, [businessId, retry]);
+  const normalizePhone = (value: string) => value.trim().replace(/[\s()-]/g, "").replace(/^\+?234(?=[789]\d{9}$)/, "0");
+  const dirty = name.trim().replace(/\s+/g, " ") !== savedValues.name || normalizePhone(phone) !== normalizePhone(savedValues.phone);
   async function submit() {
-    if (lock.current || !ready || loading) return;
+    if (lock.current || !ready || loading || !dirty) return;
     const cleanName = name.trim().replace(/\s+/g, " ");
     let cleanPhone = phone.trim().replace(/[\s()-]/g, "");
     if (/^\+?234[789]\d{9}$/.test(cleanPhone)) cleanPhone = "0" + cleanPhone.replace(/^\+?234/, "");
@@ -492,6 +500,8 @@ function ProfileEditor({businessId, load, save, onSaved, onBusy}: {
       const profile = parseProfile(value, businessId);
       if (generation.current !== id) return;
       setName(profile.display_name); setPhone(profile.phone_number ?? "");
+      setUsername(profile.username);
+      setSavedValues({ name: profile.display_name, phone: profile.phone_number ?? "" });
       callbacks.current.onSaved(profile.display_name);
       setNotice("Your profile has been updated.");
     } catch (cause) {
@@ -501,14 +511,17 @@ function ProfileEditor({businessId, load, save, onSaved, onBusy}: {
       if (generation.current === id) setSaving(false);
     }
   }
-  return <section className="cd-card"><h2>Edit Profile</h2>
+  return <section className="cd-card cd-profile-editor">
     {loading && <p role="status">Loading your profile…</p>}
     {ready && <form className="cd-fields" onSubmit={event => { event.preventDefault(); void submit(); }}>
-      {username && <p>Username: {username}</p>}
+      <p className="cd-muted">Keep your personal information up to date.</p>
+      <label>Username<input autoComplete="username" value={username ?? "Not set"} readOnly aria-readonly="true"/></label>
+      <label>Email Address<input type="email" value={email} readOnly aria-readonly="true"/></label>
+      <p className="cd-muted">Username and email are shown for reference.</p>
       <label>Full Name<input autoComplete="name" required minLength={2} maxLength={100} value={name} disabled={saving} onChange={event => {setName(event.target.value);setNotice("");}}/></label>
       <label className="cd-phone-field">Phone Number<input type="tel" autoComplete="tel" required maxLength={40} placeholder="08012345678" value={phone} disabled={saving} onChange={event => {setPhone(event.target.value);setNotice("");}}/></label>
       <p className="cd-muted">Your existing bank account name stays the same.</p>
-      <button className="cd-primary" disabled={saving || loading} type="submit">{saving ? "Saving…" : "Save Changes"}</button>
+      <button className="cd-primary" disabled={saving || loading || !dirty} type="submit">{saving ? "Saving…" : "Save Changes"}</button>
     </form>}
     {error && <div role="alert"><p>{error}</p><button className="cd-link" disabled={saving || loading} onClick={() => setRetry(value => value + 1)}>Reload profile</button></div>}
     {notice && <p role="status">{notice}</p>}
@@ -1115,6 +1128,10 @@ export default function BrandSubCustomerDashboard(props: Props) {
               </>}
 
               {tab === "profile" && <>
+                <section className="cd-profile-identity" aria-label="Your account">
+                  <span className="cd-profile-initial" aria-hidden="true">{customerName.trim().slice(0, 1).toUpperCase() || "U"}</span>
+                  <div><h2>{customerName}</h2><p>{props.email}</p><span>{props.businessName}</span></div>
+                </section>
                 
                 <section className="cd-card cd-account-menu"><h2><AppIcon name="profile"/> Account</h2>
                   <button type="button" className="cd-account-row" onClick={() => setAccountSheet("profile")}><span className="cd-account-row-icon"><DetailIcon name="edit"/></span><span><strong>Edit Profile</strong><small>Update your personal information</small></span><span aria-hidden="true">›</span></button>
@@ -1123,23 +1140,21 @@ export default function BrandSubCustomerDashboard(props: Props) {
                 </section>
 
                 {accountSheet && accountSheet !== "notifications" && <AccountSheet title={accountSheet === "profile" ? "Edit Profile" : accountSheet === "password" ? "Change Password" : "Transaction PIN"} busy={sheetBusy} onClose={() => setAccountSheet(null)}>
-                  {accountSheet === "profile" && (props.loadProfile && props.saveProfile ? <ProfileEditor key={props.businessId} businessId={props.businessId} load={props.loadProfile} save={props.saveProfile} onSaved={setProfileName} onBusy={setSheetBusy}/> : <p>Profile editing is being connected.</p>)}
+                  {accountSheet === "profile" && (props.loadProfile && props.saveProfile ? <ProfileEditor key={props.businessId} businessId={props.businessId} email={props.email} load={props.loadProfile} save={props.saveProfile} onSaved={setProfileName} onBusy={setSheetBusy}/> : <p>Profile editing is being connected.</p>)}
                   {accountSheet === "password" && (props.changePassword && props.requestPasswordCode ? <PasswordSettings change={props.changePassword} requestCode={props.requestPasswordCode} onBusy={setSheetBusy}/> : <p>Password settings are being connected.</p>)}
                   {accountSheet === "pin" && (props.customerPinDb ? <CustomerPinSettings key={props.businessId} db={props.customerPinDb} businessId={props.businessId} onBusy={setSheetBusy}/> : <p>PIN settings are unavailable. Please reload the app.</p>)}
                 </AccountSheet>}
 
-                <section className="cd-card cd-account-menu"><h2><DetailIcon name="store"/> My Provider</h2>
-                  <div className="cd-account-row"><span className="cd-account-row-icon"><DetailIcon name="building"/></span><span><strong>{props.businessName}</strong><small>Your service provider</small></span></div>
-                  <div className="cd-account-row"><span className="cd-account-row-icon"><HomeIcon name="grid"/></span><span><strong>{props.businessName}</strong><small>App name</small></span></div>
-                  <div className="cd-account-row"><span className="cd-account-row-icon"><DetailIcon name="support"/></span><span><strong>WhatsApp Support</strong><small>Support contact has not been configured</small></span></div>
-                  <div className="cd-account-row"><span className="cd-account-row-icon"><DetailIcon name="star"/></span><span><strong>Rate Provider</strong><small>Ratings are not available yet</small></span></div>
-                </section>
+                <CustomerProviderContact key={props.businessId} businessId={props.businessId} businessName={props.businessName} load={props.loadProviderContacts}/>
                 <section className="cd-card cd-account-menu"><h2><DetailIcon name="settings"/> Preferences</h2>
                   <button type="button" className="cd-account-row" disabled={!props.onAppearanceChange} onClick={() => props.onAppearanceChange?.((props.appearance ?? "light") === "dark" ? "light" : "dark")}>
                     <span className="cd-account-row-icon"><DetailIcon name="sun"/></span><span><strong>Dark Mode</strong><small>{props.appearance === "dark" ? "Dark theme enabled" : "Light theme enabled"}</small></span><span role="switch" aria-checked={props.appearance === "dark"} className={`cd-switch ${props.appearance === "dark" ? "is-on" : ""}`}/>
                   </button>
                   <div className="cd-account-row"><span className="cd-account-row-icon"><HomeIcon name="bell"/></span><span><strong>Notifications</strong><small>Push notifications are not connected yet</small></span><span className="cd-switch" aria-hidden="true"/></div>
-                  <div className="cd-account-row"><span className="cd-account-row-icon"><DetailIcon name="fingerprint"/></span><span><strong>Biometric Auth</strong><small>Biometric sign-in is not connected yet</small></span><span className="cd-switch" aria-hidden="true"/></div>
+                  <button type="button" className="cd-account-row" disabled={!props.biometric?.native || props.biometric.busy} onClick={() => { void props.biometric?.toggle(); }}>
+                    <span className="cd-account-row-icon"><DetailIcon name="fingerprint"/></span><span><strong>Fingerprint Lock</strong><small>{!props.biometric?.native ? "Available in the Android app" : props.biometric.busy ? "Confirm your fingerprint…" : props.biometric.enabled ? "App lock enabled on this phone" : "Protect your account when reopening the app"}</small></span><span role="switch" aria-checked={props.biometric?.enabled ?? false} className={`cd-switch ${props.biometric?.enabled ? "is-on" : ""}`}/>
+                  </button>
+                  {props.biometric?.error && <p className="cd-muted" role="alert">{props.biometric.error}</p>}
                 </section>
                 <button className="cd-logout" disabled={props.busy} onClick={() => void props.onLogout()}><DetailIcon name="logout"/>{props.busy ? "Signing out…" : "Logout"}</button>
               </>}

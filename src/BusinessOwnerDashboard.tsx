@@ -1,3 +1,5 @@
+import ProviderContactSettings from "./ProviderContactSettings";
+import ProviderDownloadLinks from "./ProviderDownloadLinks";
 
 import {
   useCallback,
@@ -545,7 +547,8 @@ export default function BusinessOwnerDashboard({
           <input id="bo-customer-url" readOnly value={customerLink} onFocus={event => event.target.select()}/>
           <div className="bo-link-actions"><button type="button" className="bo-branding-save" onClick={() => void copyLink()}>Copy Link</button><button type="button" className="bo-refresh" onClick={() => void shareLink()}>Share Link</button><a href={customerLink} target="_blank" rel="noopener noreferrer">Open Customer App ↗</a></div>
           {linkNotice && <p role="status" className="bo-link-notice">{linkNotice}</p>}
-          <p className="bo-setup-note">This is your web app link. Play Store installation and automatic provider assignment after download will be connected in the Android phase.</p>
+          <p className="bo-setup-note">This web link opens your customer portal with your provider selected.</p>
+          <ProviderDownloadLinks businessSlug={overview.business_slug}/>
         </section>}
 
         {/* OVERVIEW ERRORS */}
@@ -767,6 +770,8 @@ export default function BusinessOwnerDashboard({
                 Loading branding settings...
               </div>
             )}
+
+            <ProviderContactSettings key={businessId} businessId={businessId}/>
 
             {/* LOGO UPLOAD */}
 

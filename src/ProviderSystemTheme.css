@@ -1,0 +1,29 @@
+/* Capacitor injects zero insets where Android already reserves native padding. */
+html.brandsub-native-theme {
+  --brandsub-top-inset:var(--safe-area-inset-top,env(safe-area-inset-top,0px));
+  --brandsub-bottom-inset:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
+  background:var(--brandsub-system-color,#0f172a)!important;
+}
+html.brandsub-native-theme body {
+  margin:0!important;
+  padding-top:var(--brandsub-top-inset)!important;
+  padding-left:var(--safe-area-inset-left,env(safe-area-inset-left,0px));
+  padding-right:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
+  box-sizing:border-box;
+  background:var(--brandsub-system-color,#0f172a)!important;
+}
+/* Paint behind transparent status/gesture bars on modern edge-to-edge Android. */
+html.brandsub-native-theme body::before,
+html.brandsub-native-theme body::after {
+  content:"";position:fixed;left:0;right:0;pointer-events:none;
+  z-index:2147483000;background:var(--brandsub-system-color,#0f172a);
+}
+html.brandsub-native-theme body::before {top:0;height:var(--brandsub-top-inset);}
+html.brandsub-native-theme body::after {bottom:0;height:var(--brandsub-bottom-inset);}
+html.brandsub-native-theme .cd-root.cd-reference-view .cd-bottom {
+  padding-bottom:max(7px,var(--brandsub-bottom-inset))!important;
+}
+html.brandsub-native-theme .cp-root,
+html.brandsub-native-theme .cd-root,
+html.brandsub-native-theme .cd-shell {min-height:calc(100dvh - var(--brandsub-top-inset));}
+
