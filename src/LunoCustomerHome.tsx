@@ -10,12 +10,14 @@ function LunoIcon({name}: {name: "data" | "airtime" | "bills" | "grid" | "eye" |
 export default function LunoCustomerHome(props: {
   businessName: string; customerName: string; logoUrl: string | null;
   balance: string; hidden: boolean; fundingOpen: boolean; busy: boolean;
+  moreServicesOpen: boolean; onMoreServicesChange: (open: boolean) => void;
   funding: ReactNode; walletMessage: string | null;
   onToggleBalance: () => void; onToggleFunding: () => void;
   onProfile: () => void; onNotifications: () => void; onHistory: () => void;
   onService: (service: Service, network?: string) => void;
 }) {
-  const [showServices, setShowServices] = useState(false);
+  const showServices = props.moreServicesOpen;
+  const setShowServices = props.onMoreServicesChange;
   const [failedLogo, setFailedLogo] = useState(false);
   return <div className="ls-home">
     <header className="ls-header"><button type="button" className="ls-brand" onClick={props.onProfile} aria-label="Open profile">
@@ -33,7 +35,7 @@ export default function LunoCustomerHome(props: {
       {label:"Buy Data",icon:"data",run:()=>props.onService("Data")},
       {label:"Airtime Top Up",icon:"airtime",run:()=>props.onService("Airtime")},
       {label:"Pay Bills",icon:"bills",run:()=>props.onService("Electricity")},
-      {label:"More Services",icon:"grid",run:()=>setShowServices(value=>!value)},
+      {label:"More Services",icon:"grid",run:()=>setShowServices(!showServices)},
     ] as const).map(item=><button key={item.label} type="button" onClick={item.run} {...(item.icon === "grid" ? {"aria-expanded":showServices} : {})}><LunoIcon name={item.icon}/><span>{item.label}</span></button>)}</div>
     {showServices && <section className="ls-service-panel"><div className="ls-section-heading"><h2>Our Services</h2><button type="button" onClick={()=>setShowServices(false)}>Show less ↑</button></div><div className="ls-services">{(["Data","Airtime","Cable TV","Electricity"] as const).map(name=><button type="button" key={name} onClick={()=>props.onService(name)}><LunoIcon name={name === "Data" ? "data" : name === "Airtime" ? "airtime" : "bills"}/><span>{name}</span></button>)}</div></section>}
     <section className="ls-promo"><div className="ls-promo-copy"><small>FAST. SECURE. AFFORDABLE.</small><h2>Get the Best<br/>Data Deals</h2><p>Stay connected always<br/>with {props.businessName}.</p><button type="button" onClick={()=>props.onService("Data")}>Buy Data Now <span aria-hidden="true">→</span></button></div><div className="ls-sim" aria-hidden="true"><strong>{props.businessName.slice(0,1).toUpperCase()}</strong><span className="ls-chip"><i/></span></div></section>

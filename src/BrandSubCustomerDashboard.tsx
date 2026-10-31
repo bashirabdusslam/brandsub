@@ -1,3 +1,4 @@
+import { useCustomerViewHistory, useCustomerBackLayer } from "./useCustomerViewHistory";
 import LunoCustomerHome from "./LunoCustomerHome";
 import type { AppThemeCode } from "./appThemeTypes";
 import "./LunoSubTheme.css";
@@ -417,6 +418,7 @@ function TransactionHistory({ businessId, loader, compact = false, refreshKey }:
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  useCustomerBackLayer(selected !== null, () => setSelected(null));
   const loaderRef = useRef(loader);
   loaderRef.current = loader;
   const connected = !!loader;
@@ -614,6 +616,7 @@ function AccountSheet({title, busy, onClose, children}: {
   title: string; busy: boolean; onClose: () => void; children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useCustomerBackLayer(true, onClose, busy);
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
@@ -969,6 +972,22 @@ export default function BrandSubCustomerDashboard(props: Props) {
   const [fundingOpen, setFundingOpen] = useState(false);
   const [bannerIndex, setBannerIndex] = useState(0);
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
+  const [moreServicesOpen, setMoreServicesOpen] = useState(false);
+  const navigationSnapshot = {tab, service, fundingOpen, moreServicesOpen, network, phone, amount, planId, dataType, cableProvider, smartCard, meter, meterType, rewardTab, bannerIndex};
+  const viewRoute = `${tab}:${service ?? "none"}:${fundingOpen ? "funding" : "closed"}:${moreServicesOpen && tab === "home" && !service ? "services" : "main"}`;
+  const navigation = useCustomerViewHistory({
+    route: viewRoute,
+    snapshot: navigationSnapshot,
+    blocked: props.busy || sheetBusy,
+    root: {route:"home:none:closed:main", snapshot:{...navigationSnapshot,tab:"home" as Tab,service:null,fundingOpen:false,moreServicesOpen:false}},
+    restore: value => {
+      setTab(value.tab); setService(value.service); setFundingOpen(value.fundingOpen); setMoreServicesOpen(value.moreServicesOpen);
+      setNetwork(value.network); setPhone(value.phone); setAmount(value.amount); setPlanId(value.planId); setDataType(value.dataType);
+      setCableProvider(value.cableProvider); setSmartCard(value.smartCard); setMeter(value.meter); setMeterType(value.meterType);
+      setRewardTab(value.rewardTab); setBannerIndex(value.bannerIndex);
+    },
+  });
+
 
   const primary = color(props.primaryColor, "#2563EB");
   const secondary = color(props.secondaryColor, "#0F172A");
@@ -1066,7 +1085,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
             <div className="cd-home-welcome"><small>{greeting()}</small><strong>Welcome</strong></div>
             <button className="cd-home-bell" aria-label="Open notifications" onClick={() => setAccountSheet("notifications")}><HomeIcon name="bell"/></button>
           </> : <>
-            {service && <button type="button" className="cd-page-back" aria-label="Back to Home" onClick={() => setService(null)}>‹</button>}
+            {(service || tab !== "home") && <button type="button" className="cd-page-back" aria-label="Go back" onClick={() => { if (!navigation.back()) go("home"); }}>‹</button>}
             <h1>{service ? "Bill Payments" : tab === "support" ? "Support" : tab === "rewards" ? "Refer & Earn" : tab === "wallet" ? (isLuno ? "Transactions" : "Wallet") : "Profile"}</h1>
           </>}
         </header>
@@ -1135,6 +1154,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
               {tab === "home" && (isLuno ? <LunoCustomerHome
                 businessName={props.businessName} customerName={customerName} logoUrl={props.logoUrl}
                 balance={walletBalance} hidden={hidden} fundingOpen={fundingOpen} busy={walletBusy || props.busy}
+                moreServicesOpen={moreServicesOpen} onMoreServicesChange={setMoreServicesOpen}
                 walletMessage={wallet && wallet.status !== "active" ? walletNotice : null}
                 onToggleBalance={() => setHidden(value => !value)} onToggleFunding={() => setFundingOpen(value => !value)}
                 onProfile={() => go("profile")} onNotifications={() => setAccountSheet("notifications")} onHistory={() => go("wallet")}

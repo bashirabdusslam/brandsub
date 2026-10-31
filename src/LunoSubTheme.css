@@ -87,3 +87,27 @@
 .cp-root[data-app-theme="lunosub"] .cp-login-tabs { background:var(--ls-card)!important; }
 .cp-root[data-app-theme="lunosub"] .cp-login-tabs button { color:var(--ls-muted)!important; }
 .cp-root[data-app-theme="lunosub"] .cp-login-tabs button[aria-selected="true"],.cp-root[data-app-theme="lunosub"] .cp-login-tabs button[aria-pressed="true"] { background:var(--cp-primary)!important; color:var(--cp-on-primary)!important; }
+
+/* Explicit foregrounds beat the shared dark-mode heading/navigation rules. */
+html body .cp-root .cd-root[data-app-theme="lunosub"] .ls-promo .ls-promo-copy h2 {
+  color:#050505!important;
+}
+html body .cp-root .cd-root[data-app-theme="lunosub"] .ls-promo .ls-promo-copy p {
+  color:#626262!important;
+}
+html body .cp-root .cd-root[data-app-theme="lunosub"] .ls-promo .ls-promo-copy > small {
+  color:#626262!important;
+}
+html body .cp-root .cd-root[data-app-theme="lunosub"][data-mode="dark"] {
+  --ls-accent:color-mix(in srgb,var(--cd-brand,var(--cp-primary,#170061)) 35%,white);
+}
+html body .cp-root .cd-root[data-app-theme="lunosub"] .cd-bottom button[aria-current="page"],
+html body .cp-root .cd-root[data-app-theme="lunosub"] .cd-bottom button[aria-current="page"] > span,
+html body .cp-root .cd-root[data-app-theme="lunosub"] .cd-bottom button[aria-current="page"] svg {
+  color:var(--ls-accent)!important;
+}
+html body .cp-root .cd-root[data-app-theme="lunosub"] .cd-bottom button:not([aria-current="page"]),
+html body .cp-root .cd-root[data-app-theme="lunosub"] .cd-bottom button:not([aria-current="page"]) > span,
+html body .cp-root .cd-root[data-app-theme="lunosub"] .cd-bottom button:not([aria-current="page"]) svg {
+  color:var(--ls-muted)!important;
+}
