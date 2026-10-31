@@ -206,6 +206,7 @@ function BankFunding(props: {
   createBankAccount: (bank: Bank) => Promise<unknown>;
   onRefreshBalance: () => void;
 }) {
+  const [allowedBanks, setAllowedBanks] = useState<Bank[]>([]);
   const [accounts, setAccounts] = useState<BankAccount[]>([]);
   const [selectedBank, setSelectedBank] = useState<Bank>("9PSB");
   const [loading, setLoading] = useState(true);
@@ -226,6 +227,7 @@ function BankFunding(props: {
     setError("");
     setNotice("");
     setAccounts([]);
+    setAllowedBanks([]);
 
     void loadRef.current().then((value) => {
       if (
@@ -236,6 +238,11 @@ function BankFunding(props: {
         throw new Error("Bank accounts verification failed.");
       }
 
+      if (!Array.isArray(value.allowed_banks) ||
+        !value.allowed_banks.every((bank: unknown) => typeof bank === "string" && banks.includes(bank as Bank))) {
+        throw new Error("Provider funding banks could not be verified. Please refresh.");
+      }
+      const enabled = banks.filter((bank) => (value.allowed_banks as unknown[]).includes(bank));
       const active: BankAccount[] = [];
       for (const item of value.accounts) {
         if (!record(item) || typeof item.status !== "string") {
@@ -248,7 +255,8 @@ function BankFunding(props: {
 
       if (id === generation.current) {
         setAccounts(active);
-        if (active.length) setSelectedBank(active[0].bank_code);
+        setAllowedBanks(enabled);
+        setSelectedBank(active[0]?.bank_code ?? enabled[0] ?? "9PSB");
       }
     }).catch((cause: unknown) => {
       if (id === generation.current) setLoadError(message(cause));
@@ -262,7 +270,7 @@ function BankFunding(props: {
   }, [props.businessId, refresh]);
 
   async function getAccount() {
-    if (lock.current || loading || loadError) return;
+    if (lock.current || loading || loadError || !allowedBanks.includes(selectedBank)) return;
     lock.current = true;
     const id = generation.current;
     const bank = selectedBank;
@@ -349,17 +357,19 @@ function BankFunding(props: {
       <label>
         Bank
         <select
+          aria-label="Funding bank"
           value={selectedBank}
-          disabled={loading || creating}
+          disabled={loading || creating || loadError !== "" || (!allowedBanks.length && !accounts.length)}
           onChange={(event) => {
             setSelectedBank(event.target.value as Bank);
             setError("");
             setNotice("");
           }}
         >
-          <option value="9PSB">9PSB</option>
-          <option value="SAFEHAVEN">Safehaven</option>
-          <option value="PROVIDUS">Providus</option>
+          {!allowedBanks.length && !accounts.length && <option value="">No funding banks enabled</option>}
+          {banks.filter((bank) => allowedBanks.includes(bank) || accounts.some((item) => item.bank_code === bank)).map((bank) => (
+            <option key={bank} value={bank}>{bank === "SAFEHAVEN" ? "Safehaven" : bank === "PROVIDUS" ? "Providus" : "9PSB"}{!allowedBanks.includes(bank) ? " (existing account)" : ""}</option>
+          ))}
         </select>
       </label>
 
@@ -385,6 +395,8 @@ function BankFunding(props: {
               Refresh Balance
             </button>
           </>
+        ) : !allowedBanks.includes(selectedBank) ? (
+          <p role="status">Your provider has not enabled new bank accounts. Contact your provider for help.</p>
         ) : (
           <button
             type="button"
@@ -828,7 +840,7 @@ function DataPurchase({ db, businessId, plan, phone, onRefresh, onBusy }: {
           try {
             const result = await invokeError.context.json();
             if (typeof result.message === "string") message = result.message;
-            if (["purchases_disabled", "price_changed", "insufficient_balance", "pin_required", "pin_locked", "incorrect_pin"].includes(result.code)) {
+            if (["purchases_disabled", "price_changed", "insufficient_balance", "pin_required", "pin_locked", "incorrect_pin", "supplier_unavailable", "service_disabled", "plan_unavailable"].includes(result.code)) {
               if (["incorrect_pin", "pin_locked"].includes(result.code)) setStatus("prepared");
               else setStatus("rejected");
             } else setStatus("unconfirmed");
@@ -1003,6 +1015,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
     setTab(next);
   }
   function open(next: Service) {
+    setRefresh((value) => value + 1);
     setService(next);
     setPhone("");
     setAmount("");
@@ -1092,6 +1105,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
 
         <main className="cd-content">
           {walletError && <section className="cd-card" role="alert"><h2>Could not load wallet</h2><p>{walletError}</p><button disabled={walletBusy} onClick={() => void refreshWallet(false)}>Retry Wallet</button></section>}
+          {service && <button type="button" className="cd-link" disabled={catalogLoading || sheetBusy || props.busy} onClick={() => setRefresh((value) => value + 1)}>Refresh plans and services</button>}
           {catalogLoading && <p role="status" className="cd-muted">Loading your provider’s services…</p>}
           {catalogError && <section className="cd-card" role="alert"><h2>Could not load services</h2><p>{catalogError}</p><button onClick={() => setRefresh((r) => r + 1)}>Retry</button></section>}
 

@@ -1,3 +1,4 @@
+import ProviderFundingBanks from "./ProviderFundingBanks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "./lib/supabase";
@@ -401,7 +402,7 @@ export default function BusinessPaystackSettings({
 }: {
   businessId: string;
 }) {
-  const [gateway, setGateway] = useState<Gateway>("paystack");
+  const [gateway, setGateway] = useState<Gateway>("billstack");
 
   return (
     <div>
@@ -441,6 +442,7 @@ export default function BusinessPaystackSettings({
         businessId={businessId}
         gateway={gateway}
       />
+      {gateway === "billstack" && <ProviderFundingBanks key={businessId} businessId={businessId} />}
     </div>
   );
 }

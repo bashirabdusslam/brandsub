@@ -117,7 +117,7 @@ export default function BusinessServices({ businessId }: Props) {
       <div className="bs-services-heading">
         <div>
           <h2>VTU Services</h2>
-          <p>Select which services you want to offer in your future VTU app.</p>
+          <p>Select which services you want to offer in your customer app.</p>
         </div>
         <button className="bs-services-refresh" type="button" onClick={() => void loadServices()} disabled={loading || busyCode !== null}>
           {loading ? "Loading..." : "Refresh"}
@@ -125,7 +125,7 @@ export default function BusinessServices({ businessId }: Props) {
       </div>
 
       <div className="bs-services-note">
-        These switches save your preferences only. Transactions and customer purchases are not enabled yet.
+        Enable the services customers can see. Configure your API supplier and plans, then enable Data Purchases in Data Plans.
       </div>
 
       {error && <p className="bs-services-error" role="alert">{error}</p>}

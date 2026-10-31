@@ -762,7 +762,7 @@ export default function BusinessDataPlans({
 
         Manual confirmation is not live
         verification by MKKdata or SMEPlug.
-        Customer purchases are not enabled yet.
+        Eligible enabled plans appear in your customer app. Use Data Purchases above to enable buying.
       </div>
 
       {/* SUMMARY */}

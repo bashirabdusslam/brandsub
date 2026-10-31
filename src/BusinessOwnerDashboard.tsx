@@ -1,3 +1,4 @@
+import ProviderDataReadiness from "./ProviderDataReadiness";
 import ProviderAppThemeSettings from "./ProviderAppThemeSettings";
 import ProviderContactSettings from "./ProviderContactSettings";
 import ProviderDownloadLinks from "./ProviderDownloadLinks";
@@ -725,10 +726,13 @@ export default function BusinessOwnerDashboard({
         ================================= */}
 
         {overview && page === "plans" && (
+          <>
+          <ProviderDataReadiness key={`readiness:${businessId}`} businessId={businessId} />
           <BusinessDataPlans
             key={`${businessId}:${plansRefreshKey}`}
             businessId={businessId}
           />
+          </>
         )}
 
         {/* =================================
