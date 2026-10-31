@@ -1,3 +1,4 @@
+import AirtimePurchase from "./AirtimePurchase";
 import { useCustomerViewHistory, useCustomerBackLayer } from "./useCustomerViewHistory";
 import LunoCustomerHome from "./LunoCustomerHome";
 import type { AppThemeCode } from "./appThemeTypes";
@@ -455,10 +456,10 @@ function TransactionHistory({ businessId, loader, compact = false, refreshKey }:
     {loading ? <p role="status">Loading transactions…</p> : error ? <p role="alert">{error}</p> : items.length === 0 ? <div className="cd-empty"><AppIcon name="wallet"/><h3>{offset ? "No more transactions" : "No transactions yet"}</h3><p>Your completed wallet activity will appear here.</p></div> : items.map(item => <div className="cd-transaction" key={item.id}>
       <button className="cd-transaction-button" aria-expanded={selected === item.id} onClick={() => setSelected(selected === item.id ? null : item.id)}>
         <span className="cd-transaction-icon"><AppIcon name={item.operation === "purchase" ? "airtime" : "wallet"}/></span>
-        <span className="cd-transaction-description"><strong>{item.operation === "funding" ? "Wallet funding" : item.operation === "refund" ? "Refund" : "Purchase"}</strong><small>{new Date(item.created_at).toLocaleString("en-NG", {timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short"})}</small></span>
+        <span className="cd-transaction-description"><strong>{item.operation === "funding" ? "Wallet funding" : item.operation === "refund" ? "Refund" : item.source === "brandsub_airtime" ? "Airtime purchase" : item.source === "brandsub_data" ? "Data purchase" : "Purchase"}</strong><small>{new Date(item.created_at).toLocaleString("en-NG", {timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short"})}</small></span>
         <strong className={item.operation === "purchase" ? "" : "cd-credit"}>{BigInt(item.amount_kobo) > 0n ? "+" : ""}{formatKobo(item.amount_kobo)}</strong>
       </button>
-      {selected === item.id && <dl className="cd-details cd-receipt"><div><dt>Status</dt><dd>Posted to wallet</dd></div><div><dt>Reference</dt><dd>{item.reference}</dd></div><div><dt>Source</dt><dd>{item.source}</dd></div>{item.gross_kobo !== null && <div><dt>Amount received</dt><dd>{formatKobo(item.gross_kobo)}</dd></div>}{item.fee_kobo !== null && <div><dt>Funding fee</dt><dd>{formatKobo(item.fee_kobo)}</dd></div>}<div><dt>Wallet change</dt><dd>{formatKobo(item.amount_kobo)}</dd></div></dl>}
+      {selected === item.id && <dl className="cd-details cd-receipt"><div><dt>Status</dt><dd>Posted to wallet</dd></div><div><dt>Reference</dt><dd>{item.reference}</dd></div><div><dt>Source</dt><dd>{item.source === "brandsub_airtime" ? "Airtime" : item.source === "brandsub_data" ? "Data" : item.source}</dd></div>{item.gross_kobo !== null && <div><dt>Amount received</dt><dd>{formatKobo(item.gross_kobo)}</dd></div>}{item.fee_kobo !== null && <div><dt>Funding fee</dt><dd>{formatKobo(item.fee_kobo)}</dd></div>}<div><dt>Wallet change</dt><dd>{formatKobo(item.amount_kobo)}</dd></div></dl>}
     </div>)}
     {!compact && <div className="cd-pagination"><button disabled={loading || offset === 0} onClick={() => setOffset(v => Math.max(0, v - limit))}>Previous</button><span>Page {Math.floor(offset / limit) + 1}</span><button disabled={loading || !more} onClick={() => setOffset(v => v + limit)}>Next</button></div>}
   </div>;
@@ -883,6 +884,17 @@ function DataPurchaseSheet(props: {
   </>;
 }
 
+function AirtimePurchaseSheet(props: {db: SupabaseClient; businessId: string; network: string; phone: string; amount: string; onRefresh: () => void}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return <>
+    <button type="button" className="cd-primary" onClick={() => setOpen(true)}><DetailIcon name="cart"/>Complete Purchase</button>
+    {open && <AccountSheet title="Confirm Airtime Purchase" busy={busy} onClose={() => setOpen(false)}>
+      <AirtimePurchase key={props.businessId} {...props} onBusy={setBusy}/>
+    </AccountSheet>}
+  </>;
+}
+
 export default function BrandSubCustomerDashboard(props: Props) {
   const isLuno = props.appTheme === "lunosub";
   const [accountSheet, setAccountSheet] = useState<"profile" | "password" | "pin" | "notifications" | null>(null);
@@ -1153,7 +1165,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
                     )}
                   </section>
                   <div>
-                    {service === "Data" && props.customerPinDb ? <DataPurchaseSheet db={props.customerPinDb} businessId={props.businessId} plan={selectedPlan} phone={phone} onRefresh={() => { void refreshWallet(); }}/> : <button className="cd-primary" disabled>Purchases unavailable</button>}
+                    {service === "Data" && props.customerPinDb ? <DataPurchaseSheet db={props.customerPinDb} businessId={props.businessId} plan={selectedPlan} phone={phone} onRefresh={() => { void refreshWallet(); }}/> : service === "Airtime" && props.customerPinDb ? <AirtimePurchaseSheet db={props.customerPinDb} businessId={props.businessId} network={network} phone={phone} amount={amount} onRefresh={() => { void refreshWallet(); }}/> : <button className="cd-primary" disabled>Purchases unavailable</button>}
                   </div>
                 </>
               )  : service === "Cable TV" ? <>

@@ -1,3 +1,4 @@
+import ProviderAirtimeSettings from "./ProviderAirtimeSettings";
 import ProviderDataReadiness from "./ProviderDataReadiness";
 import ProviderAppThemeSettings from "./ProviderAppThemeSettings";
 import ProviderContactSettings from "./ProviderContactSettings";
@@ -694,10 +695,13 @@ export default function BusinessOwnerDashboard({
         ================================= */}
 
         {overview && page === "services" && (
+          <>
           <BusinessServices
             key={`${businessId}:${servicesRefreshKey}`}
             businessId={businessId}
           />
+          <ProviderAirtimeSettings key={`airtime:${businessId}:${servicesRefreshKey}`} businessId={businessId}/>
+          </>
         )}
 
         {/* =================================
