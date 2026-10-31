@@ -534,45 +534,73 @@ function PasswordSettings({change, requestCode, onBusy}: {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [nonce, setNonce] = useState("");
-  const [needsCode, setNeedsCode] = useState(false);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  useEffect(() => { onBusy(busy); return () => onBusy(false); }, [busy, onBusy]);
   const [sent, setSent] = useState(false);
+  const [resendAt, setResendAt] = useState(0);
+  const [now, setNow] = useState(Date.now());
   const lock = useRef(false);
   const mounted = useRef(false);
+  const seconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  useEffect(() => { onBusy(busy); return () => onBusy(false); }, [busy, onBusy]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    if (!resendAt) return;
+    const timer = window.setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (time >= resendAt) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendAt]);
   async function submit() {
     if (lock.current) return;
     setError(""); setNotice("");
     if (password.length < 8 || password.length > 128) { setError("Use a password between 8 and 128 characters."); return; }
     if (password !== confirmation) { setError("The passwords do not match."); return; }
-    if (needsCode && !nonce.trim()) { setError("Request a verification code and enter it below."); return; }
+    if (!sent || !nonce.trim()) { setError("Send a verification code, then enter the code you receive."); return; }
     lock.current = true; setBusy(true);
     try {
-      const result = await change(password, needsCode ? nonce.trim() : undefined);
+      // Supabase handles the nonce under its Secure password change policy.
+      const result = await change(password, nonce.trim());
       if (!mounted.current) return;
-      if (result.reauthenticationRequired) { setNeedsCode(true); setNotice("Verification is required. Request a code below, then submit again."); }
-      else { setPassword(""); setConfirmation(""); setNonce(""); setNeedsCode(false); setSent(false); setShow(false); setNotice("Your password has been changed. Use the new password next time you sign in."); }
+      if (result.reauthenticationRequired) {
+        setSent(false); setNonce("");
+        setNotice("Request a fresh verification code, then try again.");
+      } else {
+        setPassword(""); setConfirmation(""); setNonce(""); setSent(false);
+        setShow(false); setResendAt(0);
+        setNotice("Your password has been changed. Use the new password next time you sign in.");
+      }
     } catch (cause) { if (mounted.current) setError(message(cause)); }
     finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
   async function sendCode() {
-    if (lock.current) return;
+    if (lock.current || Date.now() < resendAt) return;
     lock.current = true; setBusy(true); setError(""); setNotice("");
-    try { await requestCode(); if (mounted.current) { setSent(true); setNotice("Check your registered email or phone for the verification code."); } }
-    catch(cause) { if (mounted.current) setError(message(cause)); }
+    setSent(false); setNonce("");
+    try {
+      await requestCode();
+      if (!mounted.current) return;
+      const time = Date.now();
+      setNow(time); setResendAt(time + 60000); setSent(true);
+      setNotice("Verification code sent. Check your account email, including Spam. If your account uses only a confirmed phone number, check your messages.");
+    } catch (cause) { if (mounted.current) setError(message(cause)); }
     finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
-  return <section className="cd-card"><h2>Change Password</h2><p>This changes the password for your sign-in account wherever you use it.</p>
+  return <section className="cd-card">
+    <p>This changes the password for your sign-in account wherever you use it.</p>
     <form className="cd-fields" onSubmit={event => { event.preventDefault(); void submit(); }}>
-      <label>New Password<input type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} value={password} disabled={busy} onChange={event => {setPassword(event.target.value);setNotice("");}}/></label>
-      <label>Confirm New Password<input type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} value={confirmation} disabled={busy} onChange={event => {setConfirmation(event.target.value);setNotice("");}}/></label>
-      <button type="button" className="cd-link" aria-pressed={show} disabled={busy} onClick={() => setShow(v => !v)}>{show ? "Hide passwords" : "Show passwords"}</button>
-      {needsCode && <><button className="cd-link" type="button" disabled={busy} onClick={() => void sendCode()}>{sent ? "Resend verification code" : "Send verification code"}</button><label>Verification Code<input autoComplete="one-time-code" inputMode="numeric" maxLength={20} required value={nonce} disabled={busy} onChange={event => setNonce(event.target.value)}/></label></>}
-      <button type="submit" className="cd-primary" disabled={busy}>{busy ? "Please wait…" : "Update Password"}</button>
+      <button className="cd-primary" type="button" disabled={busy || seconds > 0} onClick={() => void sendCode()}>
+        {seconds > 0 ? `Resend in ${seconds}s` : sent ? "Resend Verification Code" : "Send Verification Code"}
+      </button>
+      <label>Verification Code<input autoComplete="one-time-code" inputMode="numeric" maxLength={20} required value={nonce} disabled={busy || !sent} placeholder="Enter the code you received" onChange={event => { setNonce(event.target.value); setError(""); }}/></label>
+      <label>New Password<input type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} value={password} disabled={busy} onChange={event => { setPassword(event.target.value); setNotice(""); }}/></label>
+      <label>Confirm New Password<input type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={128} value={confirmation} disabled={busy} onChange={event => { setConfirmation(event.target.value); setNotice(""); }}/></label>
+      <button type="button" className="cd-link" aria-pressed={show} disabled={busy} onClick={() => setShow(value => !value)}>{show ? "Hide passwords" : "Show passwords"}</button>
+      <button type="submit" className="cd-primary" disabled={busy || !sent || !nonce.trim()}>{busy ? "Please wait…" : "Update Password"}</button>
     </form>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
   </section>;

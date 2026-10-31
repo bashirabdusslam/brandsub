@@ -76,9 +76,14 @@ const emptyForm: FormFields = {
 };
 
 function errorMessage(value: unknown): string {
-  return value instanceof Error
-    ? value.message
-    : "Something went wrong. Please try again.";
+  const detail = value && typeof value === "object" ? value as Record<string, unknown> : null;
+  const text = value instanceof Error ? value.message
+    : typeof detail?.message === "string" ? detail.message : "";
+  if (text.includes("brandsub_customer_username_global_unique") ||
+      (detail?.code === "23505" && /username/i.test(text))) {
+    return "Username already taken. Choose another username.";
+  }
+  return text || "Something went wrong. Please try again.";
 }
 
 function isRecord(
@@ -764,6 +769,17 @@ export default function BrandSubCustomerPortal() {
     setNotice("");
 
     try {
+      const { data: usernameAvailable, error: usernameError } = await customerDb.rpc(
+        "brandsub_customer_username_available",
+        { p_username: form.username.trim().toLowerCase() },
+      );
+      if (usernameError || typeof usernameAvailable !== "boolean") {
+        throw new Error("Unable to check your username. Please try again.");
+      }
+      if (!usernameAvailable) {
+        throw new Error("Username already taken. Choose another username.");
+      }
+
       const redirect = new URL(
         "/customer",
         window.location.origin
