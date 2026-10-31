@@ -1,3 +1,4 @@
+import ProviderAppThemeSettings from "./ProviderAppThemeSettings";
 import ProviderContactSettings from "./ProviderContactSettings";
 import ProviderDownloadLinks from "./ProviderDownloadLinks";
 
@@ -770,6 +771,8 @@ export default function BusinessOwnerDashboard({
                 Loading branding settings...
               </div>
             )}
+
+            <ProviderAppThemeSettings key={`theme:${businessId}`} businessId={businessId} businessName={branding?.display_name || overview.business_name} primaryColor={branding?.primary_color || DEFAULT_PRIMARY} secondaryColor={branding?.secondary_color || DEFAULT_SECONDARY}/>
 
             <ProviderContactSettings key={businessId} businessId={businessId}/>
 

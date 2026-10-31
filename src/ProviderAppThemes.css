@@ -1,0 +1,22 @@
+.bo-app-theme { margin-bottom:24px; }
+.bo-theme-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin:22px 0; }
+.bo-theme-option { min-width:0; border:2px solid #dbe2ed; background:#fff; color:#162033; border-radius:20px; text-align:left; padding:14px; cursor:pointer; font:inherit; }
+.bo-theme-option.is-selected { border-color:var(--theme-preview-primary); box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-preview-primary) 15%,transparent); }
+.bo-theme-option:focus-visible { outline:3px solid var(--theme-preview-primary); outline-offset:3px; }
+.bo-theme-option:disabled { opacity:.7; cursor:default; }
+.bo-theme-preview { display:flex; flex-direction:column; gap:12px; border-radius:14px; padding:16px; background:#f7f8fb; overflow:hidden; min-height:280px; }
+.bo-preview-brand { font-size:13px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
+.bo-preview-wallet { display:flex; flex-direction:column; gap:8px; background:linear-gradient(125deg,var(--theme-preview-primary),var(--theme-preview-secondary)); color:#fff; border-radius:14px; padding:16px; }
+.bo-preview-wallet small { font-size:10px; } .bo-preview-wallet strong { font-size:24px; } .bo-preview-wallet > span { font-size:10px; }
+.bo-preview-actions { display:flex; justify-content:space-between; gap:10px; } .bo-preview-actions i { width:22%; height:38px; border-radius:10px; background:color-mix(in srgb,var(--theme-preview-primary) 15%,#fff); }
+.bo-preview-promo { background:#e8eaf2; padding:16px; border-radius:12px; font-size:13px; font-weight:600; }
+.bo-preview-nav { margin-top:auto; font-size:9px; text-align:center; padding:10px 0; }
+.bo-theme-preview-lunosub { background:#050505; color:#fff; }
+.bo-theme-preview-lunosub .bo-preview-wallet { background:#fff; color:#050505; }
+.bo-theme-preview-lunosub .bo-preview-actions i { height:48px; background:#171717; border:1px solid #333; }
+.bo-theme-preview-lunosub .bo-preview-promo { color:#050505; background:#f4f4f4; min-height:45px; }
+.bo-theme-preview-lunosub .bo-preview-nav { border-top:1px solid #333; }
+.bo-theme-caption { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:14px 0 6px; }
+.bo-theme-caption > span,.bo-theme-option > small { font-size:12px; line-height:1.6; color:#526174; }
+.bo-app-theme > .bo-refresh { margin-left:12px; }
+@media(max-width:560px) { .bo-theme-options { grid-template-columns:1fr; } .bo-theme-preview { max-width:320px; margin:auto; } .bo-app-theme > .bo-refresh { margin:12px 0 0; display:block; } }

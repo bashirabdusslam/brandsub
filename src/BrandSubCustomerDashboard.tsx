@@ -1,3 +1,6 @@
+import LunoCustomerHome from "./LunoCustomerHome";
+import type { AppThemeCode } from "./appThemeTypes";
+import "./LunoSubTheme.css";
 import CustomerProviderContact from "./CustomerProviderContact";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, FormEvent } from "react";
@@ -16,6 +19,7 @@ type BankAccount = {
 };
 
 type Props = {
+  appTheme?: AppThemeCode;
   loadProviderContacts: () => Promise<unknown>;
   biometric?: { native: boolean; enabled: boolean; busy: boolean; error: string; toggle: () => Promise<void> };
   customerPinDb?: SupabaseClient;
@@ -41,7 +45,7 @@ type Props = {
   onAppearanceChange?: (mode: "light" | "dark") => void;
 };
 
-type Tab = "home" | "wallet" | "rewards" | "profile";
+type Tab = "home" | "wallet" | "rewards" | "profile" | "support";
 type Service = "Data" | "Airtime" | "Cable TV" | "Electricity";
 type Plan = {
   id: string;
@@ -865,6 +869,7 @@ function DataPurchaseSheet(props: {
 }
 
 export default function BrandSubCustomerDashboard(props: Props) {
+  const isLuno = props.appTheme === "lunosub";
   const [accountSheet, setAccountSheet] = useState<"profile" | "password" | "pin" | "notifications" | null>(null);
   const [sheetBusy, setSheetBusy] = useState(false);
   const [profileName, setProfileName] = useState<string | null>(null);
@@ -937,7 +942,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
   const [savedView] = useState<{ tab: Tab; service: Service | null }>(() => {
     try {
       const value = JSON.parse(sessionStorage.getItem(viewKey) ?? "null");
-      if (value && ["home", "wallet", "rewards", "profile"].includes(value.tab) &&
+      if (value && ["home", "wallet", "rewards", "profile", "support"].includes(value.tab) && (value.tab !== "support" || props.appTheme === "lunosub") &&
           (value.service === null || ["Data", "Airtime", "Cable TV", "Electricity"].includes(value.service))) {
         return { tab: value.tab, service: value.service };
       }
@@ -1050,7 +1055,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
   />;
 
   return (
-    <div className={`cd-root${!service && tab === "home" ? " cd-home-view" : ""}${service ? " cd-service-view" : ""} cd-reference-view`} style={theme} data-mode={props.appearance ?? "light"} data-tab={tab}>
+    <div className={`cd-root${!service && tab === "home" ? " cd-home-view" : ""}${service ? " cd-service-view" : ""} cd-reference-view`} style={theme} data-mode={props.appearance ?? "light"} data-tab={tab} data-app-theme={props.appTheme ?? "brandsub"}>
       
       
       
@@ -1062,7 +1067,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
             <button className="cd-home-bell" aria-label="Open notifications" onClick={() => setAccountSheet("notifications")}><HomeIcon name="bell"/></button>
           </> : <>
             {service && <button type="button" className="cd-page-back" aria-label="Back to Home" onClick={() => setService(null)}>‹</button>}
-            <h1>{service ? "Bill Payments" : tab === "rewards" ? "Refer & Earn" : tab === "wallet" ? "Wallet" : "Profile"}</h1>
+            <h1>{service ? "Bill Payments" : tab === "support" ? "Support" : tab === "rewards" ? "Refer & Earn" : tab === "wallet" ? (isLuno ? "Transactions" : "Wallet") : "Profile"}</h1>
           </>}
         </header>
 
@@ -1127,7 +1132,15 @@ export default function BrandSubCustomerDashboard(props: Props) {
             </>
           ) : (
             <>
-              {tab === "home" && <>
+              {tab === "home" && (isLuno ? <LunoCustomerHome
+                businessName={props.businessName} customerName={customerName} logoUrl={props.logoUrl}
+                balance={walletBalance} hidden={hidden} fundingOpen={fundingOpen} busy={walletBusy || props.busy}
+                walletMessage={wallet && wallet.status !== "active" ? walletNotice : null}
+                onToggleBalance={() => setHidden(value => !value)} onToggleFunding={() => setFundingOpen(value => !value)}
+                onProfile={() => go("profile")} onNotifications={() => setAccountSheet("notifications")} onHistory={() => go("wallet")}
+                onService={(name, selectedNetwork) => { open(name); if (selectedNetwork) setNetwork(selectedNetwork); }}
+                funding={fundingOpen ? <BankFunding key={props.businessId} businessId={props.businessId} businessName={props.businessName} busy={props.busy || walletBusy} loadBankAccounts={props.loadBankAccounts} createBankAccount={props.createBankAccount} onRefreshBalance={() => void refreshWallet(false)}/> : null}
+              /> : <>
                 {walletCard}
                 <section className="cd-announcement"><span aria-hidden="true"><AppIcon name="home"/></span><div><strong>{["Pay your bills from the comfort of your home", "Airtime and data from your provider", "Fund your wallet by bank transfer", "View your wallet activity in History"][bannerIndex]}</strong></div></section>
                 <div className="cd-banner-dots" aria-label="Announcements">{[0,1,2,3].map(index => <button key={index} type="button" aria-label={`Show announcement ${index + 1}`} aria-pressed={bannerIndex === index} onClick={() => setBannerIndex(index)}/>)}</div>
@@ -1136,11 +1149,13 @@ export default function BrandSubCustomerDashboard(props: Props) {
                   <div className="cd-services">{services.map((s) => <button key={s.name} onClick={() => open(s.name)}><span className="cd-service-icon" aria-hidden="true">{s.icon}</span><strong>{s.name === "Data" ? "Buy Data" : s.name}</strong><small>{catalogLoading ? "Loading…" : catalogError ? "Unavailable" : serviceEnabled(s.name) ? s.detail : "Not enabled"}</small></button>)}</div>
                 </section>
                 <section className="cd-home-transactions"><div className="cd-section-title"><h2><HomeIcon name="receipt"/> Recent Transactions</h2><button className="cd-link" onClick={() => go("wallet")}>See All</button></div><div className="cd-home-history">{history(true)}</div></section>
-              </>}
+              </>)}
+
+              {tab === "support" && <CustomerProviderContact key={props.businessId} businessId={props.businessId} businessName={props.businessName} load={props.loadProviderContacts}/>}
 
               {tab === "wallet" && <>
                 
-                {walletCard}
+                {!isLuno && walletCard}
                 {wallet?.status === "not_created" && <section className="cd-card"><h2>Set up your wallet</h2><p>This creates your wallet account with {props.businessName}. No payment is collected.</p><button className="cd-primary" disabled={walletBusy} onClick={() => void refreshWallet(true)}>Set Up Wallet</button></section>}
                 <section id="cd-wallet-history" className="cd-card"><div className="cd-section-title"><h2>Wallet activity</h2><button className="cd-link" disabled={walletBusy} onClick={() => void refreshWallet(false)}>Refresh Balance</button></div>{history()}</section>
               </>}
@@ -1193,12 +1208,13 @@ export default function BrandSubCustomerDashboard(props: Props) {
         {accountSheet === "notifications" && <AccountSheet title="Notifications" busy={false} onClose={() => setAccountSheet(null)}><div className="cd-empty"><h3>Notifications are coming soon</h3><p>You can view your completed wallet activity in History.</p></div></AccountSheet>}
 
         <nav className="cd-bottom" aria-label="Customer navigation">
-          {([
-            { id: "home", label: "Home", icon: "⌂" },
-            { id: "wallet", label: "Wallet", icon: "▣" },
-            { id: "rewards", label: "Rewards", icon: "◇" },
-            { id: "profile", label: "Profile", icon: "♙" },
-          ] as const).map((t) => <button key={t.id} aria-current={!service && tab === t.id ? "page" : undefined} onClick={() => go(t.id)}><span aria-hidden="true"><AppIcon name={t.id} /></span>{t.label}</button>)}
+          {(isLuno ? [
+            {id:"home" as const,label:"Home"}, {id:"wallet" as const,label:"Transactions"},
+            {id:"support" as const,label:"Support"}, {id:"profile" as const,label:"Profile"},
+          ] : [
+            {id:"home" as const,label:"Home"}, {id:"wallet" as const,label:"Wallet"},
+            {id:"rewards" as const,label:"Rewards"}, {id:"profile" as const,label:"Profile"},
+          ]).map(t => <button key={t.id} type="button" aria-current={!service && tab === t.id ? "page" : undefined} onClick={() => go(t.id)}><span aria-hidden="true">{t.id === "support" ? <DetailIcon name="support"/> : isLuno && t.id === "wallet" ? <HomeIcon name="receipt"/> : <AppIcon name={t.id}/>}</span>{t.label}</button>)}
         </nav>
       </div>
     </div>

@@ -1,3 +1,5 @@
+import { useProviderAppTheme } from "./useProviderAppTheme";
+import "./LunoSubTheme.css";
 import "./CustomerBiometric.css";
 import { useCustomerBiometricLock } from "./useCustomerBiometricLock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -486,6 +488,25 @@ export default function BrandSubCustomerPortal() {
     () => getBrand(provider ? { ...provider, logo_url: resolvedLogo?.key === logoKey ? resolvedLogo.url : provider.logo_url } : null),
     [provider, resolvedLogo, logoKey]
   );
+
+  const appTheme = useProviderAppTheme(customerDb, provider?.business_id);
+  const appearanceKey = `${provider?.business_id ?? "default"}:${appTheme.theme}`;
+  const [appearanceReadyFor, setAppearanceReadyFor] = useState("");
+  useEffect(() => {
+    if (!appTheme.ready) return;
+    let preferred: "light" | "dark" = appTheme.theme === "lunosub" ? "dark" : "light";
+    try {
+      const saved = localStorage.getItem(`brandsub-layout-appearance:${appearanceKey}`);
+      const legacy = localStorage.getItem("brandsub-customer-appearance");
+      if (saved === "light" || saved === "dark") preferred = saved;
+      else if (appTheme.theme === "brandsub" && (legacy === "light" || legacy === "dark")) preferred = legacy;
+    } catch { /* Keep the layout's default appearance. */ }
+    setAppearance(preferred); setAppearanceReadyFor(appearanceKey);
+  }, [appearanceKey, appTheme.ready, appTheme.theme]);
+  function changeAppearance(mode: "light" | "dark") {
+    try { localStorage.setItem(`brandsub-layout-appearance:${appearanceKey}`, mode); } catch { /* Appearance still changes for this visit. */ }
+    setAppearance(mode);
+  }
 
   const systemThemeColors = brand.css as CSSProperties & Record<string, string>;
   // Extend the provider's header color into the status and gesture bars.
@@ -1062,10 +1083,10 @@ export default function BrandSubCustomerPortal() {
     return data;
   }, [provider?.business_id, user?.id]);
 
-  if (!installSelectionReady || restoringSession || (user && (
+  if (!appTheme.ready || appearanceReadyFor !== appearanceKey || !installSelectionReady || restoringSession || (user && (
     loadingProviders || checkingAccount || (step === "landing" && !account)
   ))) {
-    return <div className="cp-root" style={brand.css} data-mode={appearance}>
+    return <div className="cp-root" style={brand.css} data-mode={appearance} data-app-theme={appTheme.theme}>
       
       <div className="cp-boot" role="status" aria-live="polite">{brand.logo && <img src={brand.logo} alt="" style={{width:76,height:76,objectFit:"contain",borderRadius:18,marginBottom:20}}/>}<strong>{brand.name}</strong><p>Your Complete Payment Solution</p><span className="cp-boot-spinner" aria-hidden="true"/><span style={{position:"absolute",width:1,height:1,overflow:"hidden",clipPath:"inset(50%)"}}>Opening your account…</span></div>
     </div>;
@@ -1078,7 +1099,7 @@ export default function BrandSubCustomerPortal() {
     account.business_id === provider.business_id ? account : null;
 
   if (dashboardAccount && user && provider && (!biometric.ready || biometric.locked)) {
-    return <div className="cp-root" style={brand.css} data-mode={appearance}>
+    return <div className="cp-root" style={brand.css} data-mode={appearance} data-app-theme={appTheme.theme}>
       <main className="cp-biometric-lock">
         {brand.logo && <img src={brand.logo} alt=""/>}
         <h1>{brand.name}</h1><h2>Unlock your account</h2>
@@ -1093,9 +1114,11 @@ export default function BrandSubCustomerPortal() {
   if (dashboardAccount && user && provider) {
     const colors = brand.css as Record<string, string>;
     return (
-      <div className="cp-root" style={brand.css} data-mode={appearance}>
+      <div className="cp-root" style={brand.css} data-mode={appearance} data-app-theme={appTheme.theme}>
         {error && <div className="cp-toast cp-error" role="alert">{error}</div>}
+        {appTheme.error && <div className="cp-toast" role="status">{appTheme.error}</div>}
         <BrandSubCustomerDashboard
+          appTheme={appTheme.theme}
           loadProviderContacts={async () => {
             const { data, error: contactError } = await customerDb.rpc(
               "brandsub_customer_provider_contacts", { p_business_id: provider.business_id },
@@ -1221,7 +1244,7 @@ saveProfile={async (name, phone) => {
           secondaryColor={colors["--cp-secondary"] ?? "#0F172A"}
           busy={busy}
           appearance={appearance}
-          onAppearanceChange={setAppearance}
+          onAppearanceChange={changeAppearance}
           onLogout={logout}
         />
       </div>
@@ -1229,7 +1252,7 @@ saveProfile={async (name, phone) => {
   }
 
   return (
-    <div className={`cp-root cp-step-${step}${step === "login" ? " cp-login-reference" : ""}`} style={brand.css} data-mode={appearance}>
+    <div className={`cp-root cp-step-${step}${step === "login" ? " cp-login-reference" : ""}`} style={brand.css} data-mode={appearance} data-app-theme={appTheme.theme}>
       
       
       <header className="cp-nav">
@@ -1256,7 +1279,7 @@ saveProfile={async (name, phone) => {
         </button>
 
         <div className="cp-nav-actions">
-          <button type="button" className="cp-nav-login" aria-label={appearance === "light" ? "Switch to dark mode" : "Switch to light mode"} onClick={() => setAppearance(appearance === "light" ? "dark" : "light")}>
+          <button type="button" className="cp-nav-login" aria-label={appearance === "light" ? "Switch to dark mode" : "Switch to light mode"} onClick={() => changeAppearance(appearance === "light" ? "dark" : "light")}>
             {appearance === "light" ? "Dark" : "Light"}
           </button>
           <button
