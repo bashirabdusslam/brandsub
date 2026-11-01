@@ -1,3 +1,4 @@
+import {archivePurchase} from "./CustomerPurchaseHistory";
 import {useEffect,useRef,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {formatKobo} from "./BrandSubWallet";
@@ -7,7 +8,7 @@ type Attempt={id:string;network:Network;phone:string;amount:string;submitted:boo
 type Settings={is_enabled:boolean;min_amount_kobo:string;max_amount_kobo:string};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NETWORKS:Network[]=["mtn","airtel","glo","9mobile"];
-const STATES=["created","queued","processing","successful","review"];
+const STATES=["created","queued","processing","successful","review","refunded"];
 const labels:Record<Network,string>={mtn:"MTN",airtel:"Airtel",glo:"Glo","9mobile":"9mobile"};
 function object(value:unknown):value is Record<string,unknown>{return !!value&&typeof value==="object"&&!Array.isArray(value);}
 function kobo(value:unknown):value is string{return typeof value==="string"&&/^[1-9][0-9]{0,7}$/.test(value)&&BigInt(value)>=100n&&BigInt(value)<=10000000n&&BigInt(value)%100n===0n;}
@@ -22,7 +23,7 @@ export default function AirtimePurchase(props:{db:SupabaseClient;businessId:stri
   const[attempt,setAttempt]=useState<Attempt|null>(null),[settings,setSettings]=useState<Settings|null>(null),[status,setStatus]=useState(""),[pin,setPin]=useState(""),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[reload,setReload]=useState(0);
   const generation=useRef(0),storageKey=useRef(""),lock=useRef(false),refresh=useRef(props.onRefresh),onBusy=useRef(props.onBusy);
   refresh.current=props.onRefresh;onBusy.current=props.onBusy;
-  const terminal=status==="successful"||status==="rejected";
+  const terminal=status==="successful"||status==="rejected"||status==="refunded";
   function markBusy(value:boolean){setBusy(value);onBusy.current(value);}
   async function check(item:Attempt,id:number){
     const result=await props.db.rpc("brandsub_customer_airtime_purchase_status",{p_business_id:props.businessId,p_client_request_id:item.id});
@@ -60,7 +61,8 @@ export default function AirtimePurchase(props:{db:SupabaseClient;businessId:stri
     lock.current=true;markBusy(true);setError("");
     try{
       if(action==="clear"){
-        if(!terminal&&!(attempt?.submitted===false&&status==="prepared"))return;
+        if(!attempt)return;
+        archivePurchase(storageKey.current,attempt,"airtime",labels[attempt.network]+" VTU",status);
         sessionStorage.removeItem(storageKey.current);setAttempt(null);setStatus("");setNotice("");return;
       }
       if(action==="prepare"){
@@ -102,7 +104,8 @@ export default function AirtimePurchase(props:{db:SupabaseClient;businessId:stri
     {!attempt&&<button type="button" className="cd-primary" disabled={busy||!ready||!settings?.is_enabled} onClick={()=>void run("prepare")}>Continue to PIN</button>}
     {attempt&&["prepared","unconfirmed","queued"].includes(status)&&<><label>Transaction PIN<input type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={event=>setPin(event.target.value.replace(/[^0-9]/g,""))} disabled={busy}/></label><button type="button" className="cd-primary" disabled={busy||pin.length!==4} onClick={()=>void run("send")}>{busy?"Please wait…":status==="prepared"?"Confirm Airtime Purchase":"Retry Same Request"}</button></>}
     {attempt&&<button type="button" className="cd-link" disabled={busy||!ready} onClick={()=>void run("check")}>Check Purchase Status</button>}
-    {attempt&&(terminal||(!attempt.submitted&&status==="prepared"))&&<button type="button" className="cd-link" disabled={busy} onClick={()=>void run("clear")}>{terminal?"Start New Purchase":"Change Details"}</button>}
+    {attempt&&<p>You can start another purchase. This order remains in Purchase history and may still complete; the new order has a separate confirmation and charge.</p>}
+    {attempt&&<button type="button" className="cd-link" disabled={busy} onClick={()=>void run("clear")}>{terminal||attempt.submitted?"Start New Purchase":"Change Details"}</button>}
     {!settings&&<button type="button" className="cd-link" disabled={busy} onClick={()=>setReload(value=>value+1)}>Reload Airtime Setup</button>}
   </div>;
 }

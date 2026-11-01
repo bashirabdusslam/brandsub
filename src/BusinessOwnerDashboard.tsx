@@ -1,3 +1,5 @@
+import ProviderCustomerManagement from "./ProviderCustomerManagement";
+import {useOwnerViewHistory} from "./useOwnerViewHistory";
 import ProviderAirtimeSettings from "./ProviderAirtimeSettings";
 import ProviderDataReadiness from "./ProviderDataReadiness";
 import ProviderAppThemeSettings from "./ProviderAppThemeSettings";
@@ -56,7 +58,8 @@ type Page =
   | "payments"
   | "plans"
   | "store"
-  | "app";
+  | "app"
+  | "management";
 
 type BrandingField =
   | "display_name"
@@ -105,13 +108,13 @@ function isValidBranding(
   );
 }
 
-export default function BusinessOwnerDashboard({
+function OwnerBusinessDashboardBody({
   businessId,
   onBack,
   onLogout,
 }: Props) {
-  const [page, setPage] =
-    useState<Page>("overview");
+  const [managementBusy,setManagementBusy]=useState(false);
+  const [managementRefresh,setManagementRefresh]=useState(0);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [linkNotice, setLinkNotice] = useState("");
@@ -133,11 +136,12 @@ export default function BusinessOwnerDashboard({
     return () => media.removeEventListener("change", closeOnDesktop);
   }, []);
   function navigate(next: Page) {
-    setPage(next); setMenuOpen(false); setLinkNotice("");
+    if(managementBusy||logoutBusy||saving)return;
+    changePage(next); setMenuOpen(false); setLinkNotice("");
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   async function signOut() {
-    if (logoutBusy) return;
+    if (logoutBusy||managementBusy) return;
     setLogoutBusy(true);
     try { await onLogout(); }
     catch { setOverviewError("Could not sign out. Please try again."); }
@@ -175,6 +179,8 @@ export default function BusinessOwnerDashboard({
     useState(false);
 
   const [saving, setSaving] = useState(false);
+  const {page,navigate:changePage}=useOwnerViewHistory(businessId,{blocked:managementBusy||logoutBusy||saving,menuOpen,closeMenu:()=>setMenuOpen(false),onBack});
+
 
   const [brandingError, setBrandingError] =
     useState("");
@@ -429,6 +435,8 @@ export default function BusinessOwnerDashboard({
   const [paymentsRefreshKey, setPaymentsRefreshKey] = useState(0);
 
   function refreshCurrentPage() {
+    if(managementBusy)return;
+    if(page==="management"){setManagementRefresh(v=>v+1);return;}
     if (page === "overview" || page === "app") {
       void loadOverview();
     } else if (page === "branding") {
@@ -471,11 +479,11 @@ export default function BusinessOwnerDashboard({
       : DEFAULT_SECONDARY;
 
   const pageTitles: Record<Page, string> = {
-    overview: "Overview", branding: "Branding", services: "VTU Services", providers: "API Providers",
+    management: "Customers & Transactions", overview: "Overview", branding: "Branding", services: "VTU Services", providers: "API Providers",
     payments: "Payment Gateway", plans: "Data Plans", store: "Customer Store Preview", app: "Customer App Link",
   };
   const pageDescriptions: Record<Page, string> = {
-    overview: "Your business, services and account at a glance.", branding: "Give your customer app its own identity.",
+    management: "Manage customers, wallet credits, pricing tiers and order reviews.", overview: "Your business, services and account at a glance.", branding: "Give your customer app its own identity.",
     services: "Choose the services available to your customers.", providers: "Connect and manage your service suppliers.",
     payments: "Manage the gateways used to fund customer wallets.", plans: "Set the plans and prices your customers see.",
     store: "Review your storefront before sharing it.", app: "Bring customers directly to your branded portal.",
@@ -495,8 +503,8 @@ export default function BusinessOwnerDashboard({
       <div className="bo-brand"><span className="bo-logo">B</span><div><strong>BrandSub</strong><small>Business workspace</small></div>{mobile && <button type="button" className="bo-menu-close" aria-label="Close business menu" onClick={() => setMenuOpen(false)}>×</button>}</div>
       <div className="bo-business-chip"><span>{(overview?.business_name ?? "B").slice(0,1).toUpperCase()}</span><div><strong>{overview?.business_name ?? "Loading business…"}</strong><small>{overview?.business_slug ?? "Your provider account"}</small></div></div>
       <div className="bo-menu-label">WORKSPACE</div>
-      <nav className="bo-menu-nav" aria-label="Business navigation">{(["overview","branding","services","providers","plans","payments","store","app"] as Page[]).map((id,index) => <button type="button" key={id} className={`bo-menu-button ${page === id ? "bo-menu-active" : ""}`} aria-current={page === id ? "page" : undefined} onClick={() => navigate(id)}><span className="bo-menu-icon" aria-hidden="true">{["▦","◈","◉","⇄","▤","▣","⌂","↗"][index]}</span><span>{pageTitles[id]}</span></button>)}</nav>
-      <div className="bo-sidebar-bottom"><button type="button" className="bo-back-sidebar" onClick={onBack}>← My Businesses</button><button type="button" className="bo-logout" disabled={logoutBusy} onClick={() => void signOut()}>{logoutBusy ? "Signing out…" : "Logout"}</button></div>
+      <nav className="bo-menu-nav" aria-label="Business navigation">{(["overview","branding","services","providers","plans","management","payments","store","app"] as Page[]).map((id,index) => <button type="button" key={id} className={`bo-menu-button ${page === id ? "bo-menu-active" : ""}`} aria-current={page === id ? "page" : undefined} onClick={() => navigate(id)}><span className="bo-menu-icon" aria-hidden="true">{["▦","◈","◉","⇄","▤","♙","▣","⌂","↗"][index]}</span><span>{pageTitles[id]}</span></button>)}</nav>
+      <div className="bo-sidebar-bottom"><button type="button" className="bo-back-sidebar" disabled={managementBusy} onClick={onBack}>← My Businesses</button><button type="button" className="bo-logout" disabled={logoutBusy} onClick={() => void signOut()}>{logoutBusy ? "Signing out…" : "Logout"}</button></div>
     </>;
   }
 
@@ -535,7 +543,7 @@ export default function BusinessOwnerDashboard({
             disabled={
               overviewLoading ||
               brandingLoading ||
-              saving
+              saving || managementBusy
             }
             onClick={refreshCurrentPage}
           >
@@ -678,7 +686,7 @@ export default function BusinessOwnerDashboard({
               <button
                 type="button"
                 className="bo-refresh"
-                onClick={() => setPage("branding")}
+                onClick={() => navigate("branding")}
               >
                 Customize Branding
               </button>
@@ -694,7 +702,9 @@ export default function BusinessOwnerDashboard({
             VTU SERVICES PAGE
         ================================= */}
 
-        {overview && page === "services" && (
+        {overview && page === "management" && <ProviderCustomerManagement key={businessId+":"+managementRefresh} businessId={businessId} onBusy={setManagementBusy}/>}
+
+          {overview && page === "services" && (
           <>
           <BusinessServices
             key={`${businessId}:${servicesRefreshKey}`}
@@ -1013,3 +1023,5 @@ export default function BusinessOwnerDashboard({
     </div>
   );
 }
+
+export default function BusinessOwnerDashboard(props:Props){return <OwnerBusinessDashboardBody key={props.businessId} {...props}/>;}

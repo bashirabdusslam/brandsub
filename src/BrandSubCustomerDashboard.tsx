@@ -1,3 +1,4 @@
+import CustomerPurchaseHistory, {archivePurchase} from "./CustomerPurchaseHistory";
 import AirtimePurchase from "./AirtimePurchase";
 import { useCustomerViewHistory, useCustomerBackLayer } from "./useCustomerViewHistory";
 import LunoCustomerHome from "./LunoCustomerHome";
@@ -781,7 +782,7 @@ function DataPurchase({ db, businessId, plan, phone, onRefresh, onBusy }: {
     if (data.found) {
       if (data.phone_number !== item.phone || data.amount_kobo !== item.amount || !["created", "queued", "processing", "pending", "successful", "failed", "refunded", "review"].includes(data.status)) throw new Error("Purchase details require review.");
       setStatus(data.status);
-      setNotice(data.status === "successful" ? "Data purchase successful." : data.status === "refunded" ? "Your payment has been refunded." : "Purchase status: " + data.status + ". Do not submit another purchase for this attempt.");
+      setNotice(data.status === "successful" ? "Data purchase successful." : data.status === "refunded" ? "Your payment has been refunded." : "Purchase status: " + data.status + ". This order keeps its own reference. Check its status in Purchase history.");
       refresh.current();
     } else {
       setStatus("unconfirmed");
@@ -816,7 +817,8 @@ function DataPurchase({ db, businessId, plan, phone, onRefresh, onBusy }: {
     lock.current = true; setBusy(true); setError("");
     try {
       if (action === "clear") {
-        if (!terminal) return;
+        if (!attempt) return;
+        archivePurchase(key.current,attempt,"data",attempt.name,status);
         sessionStorage.removeItem(key.current); setAttempt(null); setStatus(""); setNotice(""); setPin(""); return;
       }
       if (action === "prepare") {
@@ -861,12 +863,13 @@ function DataPurchase({ db, businessId, plan, phone, onRefresh, onBusy }: {
     }
   }
   return <div className="cd-fields" style={{marginTop:16}}>
-    {attempt && <dl className="cd-details"><div><dt>Confirm plan</dt><dd>{attempt.name}</dd></div><div><dt>Recipient</dt><dd>{attempt.phone}</dd></div><div><dt>Total</dt><dd>{formatKobo(attempt.amount)}</dd></div><div><dt>Status</dt><dd>{status}</dd></div></dl>}
+    {attempt && <dl className="cd-details"><div><dt>Confirm plan</dt><dd>{attempt.name}</dd></div><div><dt>Recipient</dt><dd>{attempt.phone}</dd></div><div><dt>Total</dt><dd>{formatKobo(attempt.amount)}</dd></div><div><dt>Status</dt><dd>{status}</dd></div><div><dt>Order reference</dt><dd style={{overflowWrap:"anywhere"}}>{attempt.id}</dd></div></dl>}
     {notice && <p role="status">{notice}</p>}{error && <p role="alert">{error}</p>}
     {!attempt && <button type="button" className="cd-primary" disabled={busy || !ready || !plan} onClick={() => void run("prepare")}>Continue to PIN</button>}
     {attempt && !terminal && ["prepared", "unconfirmed", "queued"].includes(status) && <><label>Transaction PIN<input type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={e => setPin(e.target.value.replace(/[^0-9]/g, ""))} disabled={busy}/></label><button type="button" className="cd-primary" disabled={busy || pin.length !== 4} onClick={() => void run("send")}>{busy ? "Please wait…" : status === "prepared" ? "Confirm Purchase" : "Retry Same Request"}</button></>}
     {attempt && <button type="button" className="cd-link" disabled={busy || !ready} onClick={() => void run("check")}>Check Purchase Status</button>}
-    {attempt && terminal && <button type="button" className="cd-primary" disabled={busy} onClick={() => void run("clear")}>Start New Purchase</button>}
+    {attempt && <p>You may start a separate purchase. This order stays in Purchase history and may still complete; a new purchase has its own confirmation and charge.</p>}
+    {attempt && <button type="button" className="cd-primary" disabled={busy} onClick={() => void run("clear")}>Start New Purchase</button>}
   </div>;
 }
 
@@ -1203,6 +1206,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
                 
                 {!isLuno && walletCard}
                 {wallet?.status === "not_created" && <section className="cd-card"><h2>Set up your wallet</h2><p>This creates your wallet account with {props.businessName}. No payment is collected.</p><button className="cd-primary" disabled={walletBusy} onClick={() => void refreshWallet(true)}>Set Up Wallet</button></section>}
+                {props.customerPinDb && <CustomerPurchaseHistory db={props.customerPinDb} businessId={props.businessId}/>}
                 <section id="cd-wallet-history" className="cd-card"><div className="cd-section-title"><h2>Wallet activity</h2><button className="cd-link" disabled={walletBusy} onClick={() => void refreshWallet(false)}>Refresh Balance</button></div>{history()}</section>
               </>}
 

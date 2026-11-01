@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "./lib/supabase";
 import "./BusinessPortal.css";
@@ -99,7 +99,7 @@ function validPaystackUrl(value: string) {
   }
 }
 
-export default function BusinessPortal({
+function BusinessPortalBody({
   userId,
   email,
   onLogout,
@@ -109,8 +109,41 @@ export default function BusinessPortal({
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
 
-const [openedBusinessId, setOpenedBusinessId] =
-  useState<string | null>(null);
+  const [openedBusinessId, setOpenedBusinessId] = useState<string | null>(null);
+  const [restoringBusiness, setRestoringBusiness] = useState(true);
+  const restoredBusiness = useRef(false);
+  const loadGeneration = useRef(0);
+  const selectionKey = `brandsub-owner-business:${userId}`;
+  const listScrollKey = `brandsub-owner-business-list-scroll:${userId}`;
+
+  function rememberBusiness(id: string | null) {
+    try {
+      if (id) sessionStorage.setItem(selectionKey, id);
+      else sessionStorage.removeItem(selectionKey);
+    } catch { /* Navigation still works when browser storage is unavailable. */ }
+  }
+
+  function openBusiness(id: string) {
+    if (loading || creating || busyBusinessId || !businesses.some(b => b.id === id && b.status === "active")) return;
+    try { sessionStorage.setItem(listScrollKey, String(window.scrollY)); } catch { /* Keep navigation available. */ }
+    restoredBusiness.current = true;
+    rememberBusiness(id);
+    setOpenedBusinessId(id);
+  }
+
+  function closeBusiness() {
+    // Explicit My Businesses / root Back must stay on the list after refresh.
+    restoredBusiness.current = true;
+    rememberBusiness(null);
+    setOpenedBusinessId(null);
+    void loadBusinesses();
+  }
+
+  async function logoutOwner() {
+    // Keep the current location if logout fails; isolate remembered choices by owner ID.
+    await onLogout();
+  }
+
 
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -145,6 +178,7 @@ const [openedBusinessId, setOpenedBusinessId] =
   }
 
   const loadBusinesses = useCallback(async () => {
+    const generation = ++loadGeneration.current;
     setLoading(true);
     setError("");
 
@@ -157,9 +191,10 @@ const [openedBusinessId, setOpenedBusinessId] =
         .eq("owner_id", userId)
         .order("created_at", { ascending: false });
 
+      if (generation !== loadGeneration.current) return;
       if (dbError) throw dbError;
-
-      const items = (data ?? []) as Business[];
+      if (!Array.isArray(data)) throw new Error("Invalid business list response.");
+      const items = data.filter((item): item is Business => !!item && typeof item.id === "string" && typeof item.business_name === "string" && typeof item.business_slug === "string" && typeof item.status === "string" && typeof item.created_at === "string");
 
       setBusinesses(items);
 
@@ -182,20 +217,62 @@ const [openedBusinessId, setOpenedBusinessId] =
       }
 
       setPaymentIds(savedIds);
+      if (!restoredBusiness.current) {
+        let saved: string | null = null;
+        try { saved = sessionStorage.getItem(`brandsub-owner-business:${userId}`); } catch { /* No remembered choice. */ }
+        const candidate = items.find(item => item.id === saved && item.status === "active");
+        if (!candidate) {
+          try { sessionStorage.removeItem(`brandsub-owner-business:${userId}`); } catch { /* Storage unavailable. */ }
+          restoredBusiness.current = true;
+        } else {
+          const access = await supabase.rpc("get_brandsub_owner_overview", {p_business_id: candidate.id});
+          if (generation !== loadGeneration.current) return;
+          if (access.error) {
+            if (access.error.code === "42501") {
+              try { sessionStorage.removeItem(`brandsub-owner-business:${userId}`); } catch { /* Storage unavailable. */ }
+              restoredBusiness.current = true;
+              setError("Your previous business is no longer accessible. Choose an available business below.");
+            } else throw access.error;
+          } else {
+            const overview = access.data;
+            if (!overview || typeof overview !== "object" || Array.isArray(overview) || overview.business_id !== candidate.id || overview.business_status !== "active" || overview.subscription_status !== "active") {
+              // An unexpected response must not grant access or erase the remembered location.
+              throw new Error("Could not verify your previous business. Refresh to try again.");
+            }
+            restoredBusiness.current = true;
+            setOpenedBusinessId(candidate.id);
+          }
+        }
+      }
     } catch (err) {
+      if (generation !== loadGeneration.current) return;
       setError(
         err instanceof Error
           ? err.message
-          : "Could not load your businesses."
+          : err && typeof err === "object" && "message" in err && typeof err.message === "string"
+            ? err.message
+            : "Could not load your businesses."
       );
     } finally {
-      setLoading(false);
+      if (generation === loadGeneration.current) {
+        setLoading(false);
+        setRestoringBusiness(false);
+      }
     }
   }, [userId]);
 
   useEffect(() => {
     void loadBusinesses();
+    return () => { loadGeneration.current++; };
   }, [loadBusinesses]);
+
+  useLayoutEffect(() => {
+    if (openedBusinessId || loading || restoringBusiness) return;
+    let y = 0;
+    try { const saved = Number(sessionStorage.getItem(listScrollKey) ?? "0"); if (Number.isFinite(saved) && saved >= 0) y = saved; } catch { /* Start at the top. */ }
+    const frame = requestAnimationFrame(() => window.scrollTo(0, y));
+    return () => cancelAnimationFrame(frame);
+  }, [openedBusinessId, loading, restoringBusiness, listScrollKey]);
 
   function handleNameChange(value: string) {
     setName(value);
@@ -504,16 +581,17 @@ const [openedBusinessId, setOpenedBusinessId] =
     (business) => business.status === "active"
   ).length;
 
+  if (restoringBusiness) {
+    return <main className="bp-content"><section className="bp-panel" role="status"><h1>BrandSub</h1><p>Restoring your business workspace…</p></section></main>;
+  }
+
   if (openedBusinessId) {
   return (
     <BusinessOwnerDashboard
       key={openedBusinessId}
       businessId={openedBusinessId}
-      onBack={() => {
-        setOpenedBusinessId(null);
-        void loadBusinesses();
-      }}
-      onLogout={onLogout}
+      onBack={closeBusiness}
+      onLogout={logoutOwner}
     />
   );
 }
@@ -533,7 +611,7 @@ const [openedBusinessId, setOpenedBusinessId] =
         <button
           className="bp-logout"
           type="button"
-          onClick={() => void onLogout()}
+          onClick={() => void logoutOwner()}
         >
           Logout
         </button>
@@ -836,7 +914,7 @@ const [openedBusinessId, setOpenedBusinessId] =
       type="button"
       className="bp-primary"
       onClick={() =>
-        setOpenedBusinessId(business.id)
+        openBusiness(business.id)
       }
     >
       Open Business Dashboard
@@ -855,3 +933,5 @@ const [openedBusinessId, setOpenedBusinessId] =
     </div>
   );
 }
+
+export default function BusinessPortal(props:Props){return <BusinessPortalBody key={props.userId} {...props}/>;}
