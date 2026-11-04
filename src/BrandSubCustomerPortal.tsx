@@ -803,7 +803,7 @@ export default function BrandSubCustomerPortal() {
 
       const redirect = new URL(
         "/customer",
-        window.location.origin
+        "https://brandsub.vercel.app"
       );
 
       redirect.searchParams.set(
