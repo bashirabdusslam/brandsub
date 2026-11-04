@@ -1,0 +1,114 @@
+/* BrandSub customer typography and registration layout. */
+.cp-root {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.cp-root :is(input, button, select, textarea) { font-family: inherit !important; }
+.cp-root.cp-step-register {
+  --auth-bg: #f5f7fb;
+  --auth-ink: #172033;
+  --auth-muted: #596579;
+  --auth-surface: #fff;
+  --auth-field: #f8fafc;
+  --auth-border: #d6dde7;
+  color: var(--auth-ink);
+  background: var(--auth-bg) !important;
+  min-height: 100dvh;
+}
+.cp-root.cp-step-register[data-mode="dark"] {
+  --auth-bg: #0c121d;
+  --auth-ink: #f1f5f9;
+  --auth-muted: #b7c2d2;
+  --auth-surface: #141b27;
+  --auth-field: #1c2635;
+  --auth-border: #3b4759;
+}
+.cp-root.cp-step-register .cp-auth-main {
+  width: 100% !important;
+  max-width: 480px !important;
+  margin: 0 auto !important;
+  padding: 24px 20px 40px !important;
+  box-sizing: border-box !important;
+}
+.cp-root.cp-step-register .cp-auth-main > .cp-connected,
+.cp-root.cp-step-register .cp-auth-form > .cp-connected,
+.cp-root.cp-step-register .cp-form-intro,
+.cp-root.cp-step-register .cp-pin-notice {
+  display: none !important;
+}
+.cp-root.cp-step-register .cp-center-heading { margin: 0 0 24px !important; text-align: center; }
+.cp-root.cp-step-register .cp-big-icon {
+  width: 64px !important; height: 64px !important;
+  margin: 0 auto 16px !important;
+  display: flex; align-items: center; justify-content: center;
+}
+.cp-root.cp-step-register .cp-big-icon img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.cp-root.cp-step-register .cp-center-heading h1 {
+  color: var(--auth-ink) !important;
+  font-size: 28px !important; line-height: 1.2 !important;
+  font-weight: 700 !important; letter-spacing: -.5px !important;
+  margin: 0 0 10px !important;
+}
+.cp-root.cp-step-register .cp-center-heading p {
+  color: var(--auth-muted) !important;
+  font-size: 15px !important; line-height: 1.5 !important;
+  margin: 0 !important; overflow-wrap: anywhere;
+}
+.cp-root.cp-step-register .cp-auth-panel {
+  width: 100% !important; max-width: none !important;
+  padding: 24px !important; margin: 0 !important;
+  box-sizing: border-box !important;
+  background: var(--auth-surface) !important;
+  border: 1px solid var(--auth-border) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 4%) !important;
+}
+.cp-root.cp-step-register .cp-auth-form {
+  display: flex !important; flex-direction: column !important;
+  gap: 18px !important; margin: 0 !important;
+}
+.cp-root.cp-step-register .cp-auth-form > label:not(.cp-show-password) {
+  display: flex !important; flex-direction: column !important;
+  gap: 8px !important; margin: 0 !important;
+  color: var(--auth-ink) !important;
+  font-size: 14px !important; line-height: 1.4 !important; font-weight: 600 !important;
+}
+.cp-root.cp-step-register .cp-auth-form .cp-input {
+  width: 100% !important; min-width: 0 !important; min-height: 50px !important;
+  height: auto !important; padding: 13px 14px !important;
+  box-sizing: border-box !important; margin: 0 !important;
+  font-size: 16px !important; line-height: 1.5 !important; font-weight: 400 !important;
+  color: var(--auth-ink) !important; background: var(--auth-field) !important;
+  border: 1px solid var(--auth-border) !important; border-radius: 12px !important;
+}
+.cp-root.cp-step-register .cp-input::placeholder { color: var(--auth-muted) !important; opacity: 1; }
+.cp-root.cp-step-register :is(.cp-input, button, input[type="checkbox"]):focus-visible {
+  outline: 2px solid var(--cp-primary, #2563eb) !important; outline-offset: 3px;
+}
+.cp-root.cp-step-register .cp-show-password {
+  display: flex !important; flex-direction: row !important;
+  align-items: center !important; justify-content: flex-start !important;
+  gap: 10px !important; min-height: 44px !important;
+  margin: -4px 0 !important; padding: 0 !important;
+  font-size: 14px !important; line-height: 1.4 !important;
+  color: var(--auth-muted) !important; font-weight: 400 !important;
+}
+.cp-root.cp-step-register .cp-show-password input {
+  width: 18px !important; height: 18px !important; min-height: 0 !important;
+  margin: 0 !important; flex: 0 0 18px;
+}
+.cp-root.cp-step-register .cp-primary-button {
+  width: 100% !important; min-height: 50px !important;
+  padding: 13px 16px !important; border-radius: 12px !important;
+  font-size: 16px !important; font-weight: 600 !important; line-height: 1.5 !important;
+}
+.cp-root.cp-step-register .cp-form-switch {
+  margin: 2px 0 0 !important; text-align: center;
+  color: var(--auth-muted) !important; font-size: 14px !important; line-height: 1.6 !important;
+}
+.cp-root.cp-step-register .cp-form-switch button { font-size: inherit !important; min-height: 44px; }
+@media (max-width: 360px) {
+  .cp-root.cp-step-register .cp-auth-main { padding-left: 14px !important; padding-right: 14px !important; }
+  .cp-root.cp-step-register .cp-auth-panel { padding: 18px !important; }
+}

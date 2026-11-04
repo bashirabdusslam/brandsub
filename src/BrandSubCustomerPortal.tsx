@@ -1919,3 +1919,4 @@ saveProfile={async (name, phone) => {
     </div>
   );
 }
+import "./CustomerAuthPolish.css";
