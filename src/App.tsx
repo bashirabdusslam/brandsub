@@ -464,7 +464,10 @@ function BrandSubOwnerApp() {
 // On the web, /customer opens the customer portal; other paths use owner/admin auth.
 import CustomerEmailConfirmation, { useCustomerEmailConfirmation } from "./CustomerEmailConfirmation";
 
+import { useCustomerStoreLink } from "./useCustomerStoreLink";
+
 export default function App() {
+  useCustomerStoreLink();
   const confirmEmail = useCustomerEmailConfirmation();
   const emailReturn = useCustomerEmailReturn();
   if (confirmEmail) return <CustomerEmailConfirmation />;

@@ -1,3 +1,4 @@
+import { chooseGuestStore, isDefaultOfficialEntry, officialStore } from "./customerStoreEntry";
 import { useProviderAppTheme } from "./useProviderAppTheme";
 import "./LunoSubTheme.css";
 import "./CustomerBiometric.css";
@@ -364,12 +365,14 @@ export default function BrandSubCustomerPortal() {
   useEffect(() => {
     try { localStorage.setItem("brandsub-customer-appearance", appearance); } catch { /* Theme still works for this visit. */ }
   }, [appearance]);
-  const [step, setStep] = useState<Step>("login");
+  const [step, setStep] = useState<Step>(() => new URLSearchParams(window.location.search).get("screen") === "register" ? "register" : "login");
   const [restoringSession, setRestoringSession] = useState(true);
   const installReferral = useInstallProvider();
   const [installSelectionReady, setInstallSelectionReady] = useState(false);
   const [downloadProviderSlug, setDownloadProviderSlug] = useState<string | null>(null);
   const installChoiceHandled = useRef(false);
+  const defaultOfficialEntry = useRef(isDefaultOfficialEntry(new URLSearchParams(window.location.search), readRememberedProvider()?.business_slug));
+  const [entryCheckFailed, setEntryCheckFailed] = useState(false);
 
   const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginKind, setLoginKind] = useState<"Phone" | "Username" | "Email">("Phone");
@@ -415,7 +418,7 @@ export default function BrandSubCustomerPortal() {
   const [showPassword, setShowPassword] = useState(false);
 
   useCustomerBrowserNavigation({
-    scope: "customer-auth",
+    scope: `customer-auth:${portalProviderSlug ?? "entry"}`,
     snapshot: { step },
     enabled: !restoringSession && !user,
     restore: (value) => {
@@ -585,36 +588,41 @@ export default function BrandSubCustomerPortal() {
       return;
     }
     if (installChoiceHandled.current) return;
-    const explicit = new URLSearchParams(window.location.search).get("provider");
+    const params = new URLSearchParams(window.location.search);
     const remembered = readRememberedProvider();
-    const slug = explicit || (!installReferral.consumed ? installReferral.providerSlug : "")
-      || remembered?.business_slug || installReferral.providerSlug;
-    if (!slug) {
+    // A referrer lookup failure is different from a confirmed absence of a referrer.
+    if (!params.get("provider") && !remembered && !installReferral.providerSlug
+      && installReferral.status === "unavailable") {
+      setProvider(null);
+      setEntryCheckFailed(true);
+      setError("We could not check your download link. Reopen your business link, or continue with BrandSub below.");
+      setInstallSelectionReady(true);
+      return;
+    }
+    const choice = chooseGuestStore(params, installReferral, remembered?.business_slug);
+    const selected = providers.find(item => item.business_slug === choice.slug);
+    if (!selected || (choice.slug === officialStore.slug && selected.business_id !== officialStore.id)) {
+      setProvider(null);
+      setPortalProviderSlug(choice.slug);
+      setDownloadProviderSlug(choice.slug);
+      setError(choice.slug === officialStore.slug
+        ? "BrandSub is not available for registration yet. Please contact support."
+        : "This business is currently unavailable. Please contact the business that sent your link.");
       installChoiceHandled.current = true;
       setInstallSelectionReady(true);
       return;
     }
-    const selected = providers.find(item => item.business_slug === slug);
-    const isDownloadChoice = Boolean(explicit || installReferral.providerSlug === slug);
-    if (!selected) {
-      if (isDownloadChoice) {
-        setProvider(null);
-        setDownloadProviderSlug(slug);
-        setError("The provider in your download link is currently unavailable. Please contact support.");
-      }
-      setInstallSelectionReady(true);
-      return;
-    }
-    if (isDownloadChoice) {
-      setDownloadProviderSlug(selected.business_slug);
-      registrationIntent.current = true;
-    }
+    defaultOfficialEntry.current = choice.defaultOfficial;
+    setDownloadProviderSlug(selected.business_slug);
+    registrationIntent.current = true;
     setPortalProviderSlug(selected.business_slug);
     setProvider(selected);
     const url = new URL(window.location.href);
     url.searchParams.set("provider", selected.business_slug);
+    if (choice.defaultOfficial) url.searchParams.set("entry", "official");
+    else url.searchParams.delete("entry");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    if (installReferral.providerSlug) void markInstallProviderApplied(installReferral.providerSlug);
+    if (choice.source === "referrer") void markInstallProviderApplied(choice.slug);
     installChoiceHandled.current = true;
     setInstallSelectionReady(true);
   }, [installReferral.ready, installReferral.providerSlug, installReferral.consumed,
@@ -661,7 +669,7 @@ export default function BrandSubCustomerPortal() {
         if (route?.success === true && typeof route.business_id === "string") {
           selected = providers.find(item => item.business_id === route.business_id) ?? null;
           if (!selected) throw new Error("Your provider is currently unavailable. Please contact support.");
-          if (requested && selected.business_id !== requested.business_id) {
+          if (requested && selected.business_id !== requested.business_id && !defaultOfficialEntry.current) {
             throw new Error(`This account does not belong to ${requested.brand_name || requested.business_name}. Sign in with an account registered with this provider.`);
           }
         } else if (registrationIntent.current && provider && route?.message === "No active customer account was found.") {
@@ -669,8 +677,12 @@ export default function BrandSubCustomerPortal() {
         } else {
           throw new Error(typeof route?.message === "string" ? route.message : "Your customer provider could not be confirmed.");
         }
+        defaultOfficialEntry.current = false;
+        setPortalProviderSlug(selected.business_slug);
+        setDownloadProviderSlug(null);
         setProvider(selected);
         const url = new URL(window.location.href);
+        url.searchParams.delete("entry");
         url.searchParams.set("provider", selected.business_slug);
         window.history.replaceState({}, "", url.pathname + url.search + url.hash);
         const { data, error: accountError } = await customerDb.rpc("get_brandsub_customer_account", { p_business_id: selected.business_id });
@@ -700,37 +712,6 @@ export default function BrandSubCustomerPortal() {
     setError("");
   }
 
-  function selectProvider(businessId: string) {
-    registrationIntent.current = true;
-    const selected =
-      providers.find(
-        (item) => item.business_id === businessId
-      ) ?? null;
-
-    setPortalProviderSlug(selected?.business_slug ?? null);
-    setProvider(selected);
-    setAccount(null);
-    setError("");
-    setNotice("");
-
-    const url = new URL(window.location.href);
-
-    if (selected) {
-      url.searchParams.set(
-        "provider",
-        selected.business_slug
-      );
-    } else {
-      url.searchParams.delete("provider");
-    }
-
-    window.history.replaceState(
-      {},
-      "",
-      url.pathname + url.search + url.hash
-    );
-  }
-
   function openAuthScreen(
     mode: "register" | "login"
   ) {
@@ -746,7 +727,7 @@ export default function BrandSubCustomerPortal() {
     event.preventDefault();
     registrationIntent.current = true;
 
-    if (busy) return;
+    if (busy || loadingProviders || !installSelectionReady) return;
 
     if (downloadProviderSlug && provider?.business_slug !== downloadProviderSlug) {
       setError("Your download provider is unavailable. Please contact support.");
@@ -755,7 +736,7 @@ export default function BrandSubCustomerPortal() {
 
     if (!provider) {
       setError(
-        "Please select a provider to create your account."
+        "Registration is currently unavailable. Please try again later."
       );
       return;
     }
@@ -790,6 +771,10 @@ export default function BrandSubCustomerPortal() {
       return;
     }
 
+    defaultOfficialEntry.current = false;
+    const signupUrl = new URL(window.location.href);
+    signupUrl.searchParams.delete("entry");
+    window.history.replaceState(window.history.state, "", signupUrl.pathname + signupUrl.search + signupUrl.hash);
     setBusy(true);
     setError("");
     setNotice("");
@@ -878,12 +863,15 @@ export default function BrandSubCustomerPortal() {
       if (data?.success !== true || typeof data.business_id !== "string" || typeof data.user_id !== "string" || typeof data.session?.access_token !== "string" || typeof data.session?.refresh_token !== "string") throw new Error("The server did not confirm your login.");
       const selected = providers.find(item => item.business_id === data.business_id);
       if (!selected) throw new Error("Your provider is currently unavailable. Please contact support.");
-      if (portalProviderSlug && selected.business_slug !== portalProviderSlug) {
+      if (portalProviderSlug && selected.business_slug !== portalProviderSlug && !defaultOfficialEntry.current) {
         throw new Error(`This account does not belong to ${provider?.brand_name || provider?.business_name || portalProviderSlug}. Sign in with an account registered with this provider.`);
       }
       const { data: sessionData, error: sessionError } = await customerDb.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
       if (sessionError) throw sessionError;
       if (sessionData.user?.id !== data.user_id) { await customerDb.auth.signOut({ scope: "local" }); throw new Error("Login session could not be confirmed."); }
+      defaultOfficialEntry.current = false;
+      setPortalProviderSlug(selected.business_slug);
+      setDownloadProviderSlug(null);
       setProvider(selected); setUser(sessionData.user);
       setNotice("Signed in successfully.");
     } catch (err) { setError(errorMessage(err)); }
@@ -1019,59 +1007,6 @@ export default function BrandSubCustomerPortal() {
         ? brand.name.charAt(0).toUpperCase()
         : "B"}
     </span>
-  );
-
-  const providerSelect = (
-    <>
-      <select
-        className="cp-input cp-provider-select"
-        aria-label="Select your service provider"
-        value={provider?.business_id ?? ""}
-        onChange={(event) =>
-          selectProvider(event.target.value)
-        }
-        disabled={
-          loadingProviders ||
-          busy ||
-          checkingAccount
-        }
-        required
-      >
-        <option value="" disabled>
-          {loadingProviders
-            ? "Loading providers..."
-            : "Select a Provider"}
-        </option>
-
-        {providers.map((item) => (
-          <option
-            key={item.business_id}
-            value={item.business_id}
-          >
-            {item.business_name} ({item.business_slug})
-          </option>
-        ))}
-      </select>
-
-      {provider && (
-        <span className="cp-provider-hint">
-          {brand.custom
-            ? `✓ ${brand.name}'s branding is applied.`
-            : `✓ ${brand.name} selected. Default colors are used until its theme is published.`}
-        </span>
-      )}
-
-      {!loadingProviders &&
-        providers.length === 0 && (
-          <span
-            className="cp-provider-help"
-            role="status"
-          >
-            No published providers are available.
-            Please try again later.
-          </span>
-        )}
-    </>
   );
 
   const loadCustomerCatalog = useCallback(async (): Promise<unknown> => {
@@ -1283,7 +1218,7 @@ saveProfile={async (name, phone) => {
             {provider ? brand.name : "BrandSub"}
             <small>
               {provider
-                ? "Powered by BrandSub"
+                ? "Customer Account"
                 : "Customer Portal"}
             </small>
           </span>
@@ -1329,9 +1264,8 @@ saveProfile={async (name, phone) => {
               </h1>
 
               <p>
-                Connect with your trusted VTU
-                provider and enjoy easy access to
-                data, airtime and bill payments.
+                Welcome to {brand.name}. Access your account,
+                data plans, airtime and bill payments.
               </p>
 
               <div className="cp-hero-actions">
@@ -1357,7 +1291,7 @@ saveProfile={async (name, phone) => {
 
               <div className="cp-hero-trust">
                 <span>
-                  ✓ Your preferred provider
+                  ✓ {brand.name}
                 </span>
                 <span>
                   ✓ Secure account login
@@ -1405,20 +1339,19 @@ saveProfile={async (name, phone) => {
               </span>
 
               <span className="cp-float cp-float-two">
-                ✓ Choose your provider
+                ✓ Your services in one place
               </span>
             </div>
           </section>
 
           <section className="cp-features">
             <div className="cp-section-intro">
-              <span>WHY BRANDSUB?</span>
+              <span>WELCOME TO {brand.name.toUpperCase()}</span>
               <h2>
                 Everything you need in one app.
               </h2>
               <p>
-                Your provider sets the services
-                and prices available to you.
+                Explore the services and plans available with {brand.name}.
               </p>
             </div>
 
@@ -1427,7 +1360,7 @@ saveProfile={async (name, phone) => {
                 {
                   icon: "📶",
                   title: "Buy Data",
-                  body: "Choose data plans from your provider.",
+                  body: "Explore the available data plans.",
                 },
                 {
                   icon: "📱",
@@ -1456,10 +1389,7 @@ saveProfile={async (name, phone) => {
               ))}
             </div>
 
-            <p className="cp-disclaimer">
-              Customer accounts are being introduced.
-              Payments and purchases are not live yet.
-            </p>
+
           </section>
         </>
       )}
@@ -1493,7 +1423,7 @@ saveProfile={async (name, phone) => {
 
             <p>
               {step === "register"
-                ? "Enter your details and choose your provider"
+                ? `Create your ${brand.name} account`
                 : step === "login"
                   ? `Sign in to your ${brand.name} account`
                   : `Complete your profile with ${activeName}`}
@@ -1623,13 +1553,11 @@ saveProfile={async (name, phone) => {
                   />
                 </label>
 
-                {downloadProviderSlug ? (
-                  <div className="cp-connected" role="status">
-                    <div><strong>{provider?.business_name ?? "Provider unavailable"}</strong>
-                      <small>Connected through your provider link</small></div>
-                    <span className="cp-connected-check" aria-hidden="true">✓</span>
-                  </div>
-                ) : <label>Select Provider{providerSelect}</label>}
+                <div className="cp-connected" role="status">
+                  <div><strong>{brand.name}</strong>
+                    <small>Your account will be registered with {brand.name}.</small></div>
+                  <span className="cp-connected-check" aria-hidden="true">✓</span>
+                </div>
 
                 <label>
                   Password
@@ -1951,6 +1879,12 @@ saveProfile={async (name, phone) => {
         </div>
       )}
 
+      {entryCheckFailed && (
+        <div className="cp-connected" role="status">
+          <button type="button" className="cp-primary-button" onClick={() => window.location.replace("/customer?provider=brandsub&screen=register")}>Continue with BrandSub</button>
+        </div>
+      )}
+
       {error && (
         <div
           className="cp-toast cp-error"
@@ -1975,13 +1909,11 @@ saveProfile={async (name, phone) => {
         </strong>
 
         <p>
-          {provider
-            ? "Your trusted service provider, powered by BrandSub."
-            : "Your business. Your customers. Your digital storefront."}
+          Your account. Your services. All in one place.
         </p>
 
         <small>
-          © {new Date().getFullYear()} BrandSub
+          © {new Date().getFullYear()} {brand.name}
         </small>
       </footer>
     </div>

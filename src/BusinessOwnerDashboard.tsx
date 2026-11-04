@@ -1,3 +1,4 @@
+import ProviderCustomerQr from "./ProviderCustomerQr";
 import ProviderCustomerManagement from "./ProviderCustomerManagement";
 import {useOwnerViewHistory} from "./useOwnerViewHistory";
 import ProviderAirtimeSettings from "./ProviderAirtimeSettings";
@@ -488,7 +489,7 @@ function OwnerBusinessDashboardBody({
     payments: "Manage the gateways used to fund customer wallets.", plans: "Set the plans and prices your customers see.",
     store: "Review your storefront before sharing it.", app: "Bring customers directly to your branded portal.",
   };
-  const customerLink = overview ? `https://brandsub.vercel.app/customer?provider=${encodeURIComponent(overview.business_slug)}` : "";
+  const customerLink = overview ? `https://brandsub.vercel.app/customer?provider=${encodeURIComponent(overview.business_slug)}&screen=register` : "";
   async function copyLink() {
     try { await navigator.clipboard.writeText(customerLink); setLinkNotice("Customer link copied."); }
     catch { setLinkNotice("Select the link above and copy it manually."); }
@@ -559,6 +560,7 @@ function OwnerBusinessDashboardBody({
           <div className="bo-link-actions"><button type="button" className="bo-branding-save" onClick={() => void copyLink()}>Copy Link</button><button type="button" className="bo-refresh" onClick={() => void shareLink()}>Share Link</button><a href={customerLink} target="_blank" rel="noopener noreferrer">Open Customer App ↗</a></div>
           {linkNotice && <p role="status" className="bo-link-notice">{linkNotice}</p>}
           <p className="bo-setup-note">This web link opens your customer portal with your provider selected.</p>
+          <ProviderCustomerQr businessSlug={overview.business_slug} businessName={overview.business_name}/>
           <ProviderDownloadLinks businessSlug={overview.business_slug}/>
         </section>}
 
