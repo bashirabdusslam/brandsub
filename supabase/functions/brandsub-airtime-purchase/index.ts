@@ -217,11 +217,11 @@ Deno.serve(async (req: Request) => {
     if(beginError||!purchase)return fail(503,"The purchase could not be confirmed. Check status or retry the same request ID.");
     if(purchase.success!==true)return reply(409,{success:false,code:purchase.code,message:purchase.message,attempts_remaining:purchase.attempts_remaining,locked_until:purchase.locked_until});
     if(typeof purchase.purchase_id!=="string"||!UUID.test(purchase.purchase_id)||String(purchase.amount_kobo)!==amount)return fail(503,"Purchase details could not be confirmed. Keep the same request ID.");
-    const states=["created","queued","processing","successful","review"];
+    const states=["created","queued","processing","successful","review","refunded"];
     const report=(status:string)=>{
       if(!states.includes(status))return fail(503,"Purchase status could not be confirmed. Keep the same request ID.");
-      return reply(status==="successful"?200:202,{success:true,purchase_id:purchase.purchase_id,client_request_id:requestId,status,amount_kobo:purchase.amount_kobo,
-        message:status==="successful"?"Airtime purchase successful.":status==="review"?"This purchase needs provider review. Do not place another order for this attempt.":"Purchase is awaiting confirmation. Check status using this saved request."});
+      return reply(status==="successful"||status==="refunded"?200:202,{success:true,purchase_id:purchase.purchase_id,client_request_id:requestId,status,amount_kobo:purchase.amount_kobo,
+        message:status==="successful"?"Airtime purchase successful.":status==="refunded"?"This purchase was refunded.":status==="review"?"This purchase needs provider review. Do not place another order for this attempt.":"Purchase is awaiting confirmation. Check status using this saved request."});
     };
     if(purchase.status!=="queued")return report(purchase.status);
     const {data:context,error:claimError}=await db.rpc("brandsub_airtime_purchase_claim",{p_purchase_id:purchase.purchase_id,p_user_id:identity.user.id});

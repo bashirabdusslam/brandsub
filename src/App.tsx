@@ -186,6 +186,7 @@ function BrandSubOwnerApp() {
           await supabase.auth.signUp({
             email: cleanEmail,
             password,
+            options: { emailRedirectTo: "https://brandsub.vercel.app/" },
           });
 
         if (signUpError) {

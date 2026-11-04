@@ -1,0 +1,191 @@
+.po-form,
+.po-billing {
+  font-family: inherit;
+  color: inherit;
+}
+.po-form label,
+.po-billing label {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+  font-weight: 500;
+}
+.po-form input:not([type="checkbox"]),
+.po-form textarea,
+.po-billing select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #cdd5e2;
+  border-radius: 10px;
+  background: #fff;
+  color: #182132;
+  font: inherit;
+}
+.po-form textarea {
+  min-height: 110px;
+}
+.po-form button,
+.po-billing button,
+.po-actions a {
+  display: inline-block;
+  padding: 11px 15px;
+  border: 1px solid #ccd5e3;
+  border-radius: 10px;
+  background: #172c4e;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.po-form button:disabled,
+.po-billing button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.po-actions,
+.po-steps {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 16px 0;
+}
+.po-steps span {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #edf1f8;
+  color: #526178;
+  font-size: 13px;
+}
+.po-steps .po-current {
+  background: #172c4e;
+  color: white;
+}
+.po-form .po-checkbox {
+  display: flex;
+  align-items: start;
+  line-height: 1.6;
+  font-weight: 400;
+}
+.po-checkbox input {
+  margin-top: 6px;
+  flex: 0 0 auto;
+}
+.po-form dl {
+  margin: 0;
+}
+.po-form dl div {
+  padding: 8px 0;
+  border-bottom: 1px solid #e6ebf3;
+}
+.po-form dt {
+  font-size: 12px;
+  color: #66758b;
+  text-transform: capitalize;
+}
+.po-form dd {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+.po-error,
+.po-success {
+  padding: 14px;
+  border-radius: 10px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.po-error {
+  background: #fbe8ed;
+  color: #9c203b;
+}
+.po-success {
+  background: #e5f5ed;
+  color: #185e42;
+}
+.po-live {
+  display: inline-block;
+  padding: 7px 10px;
+  background: #e1f5ec;
+  color: #14623f;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+}
+.po-payment {
+  margin: 18px 0;
+  padding: 16px;
+  background: #f7f8fc;
+  border: 1px solid #e1e7f0;
+  border-radius: 12px;
+  color: #182132;
+  overflow-wrap: anywhere;
+}
+.po-payment small {
+  display: block;
+}
+.po-billing {
+  padding-top: 12px;
+}
+.bp-business details {
+  margin-top: 16px;
+}
+.bp-business summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.bp-grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+}
+@media (max-width: 820px) {
+  .bp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.bp-page {
+  min-height: 100dvh;
+  background: #f4f7fb;
+  color: #17233b;
+  font-family: system-ui, sans-serif;
+}
+.bp-page > .bp-grid {
+  max-width: 1248px;
+  margin: auto;
+  padding: 24px;
+  box-sizing: border-box;
+}
+.bp-page > .po-error,
+.bp-page > .po-success {
+  max-width: 1200px;
+  margin: 18px auto;
+}
+.bp-page .bp-header h1 {
+  font-size: 24px;
+  margin: 0;
+}
+.bp-page .bp-header p {
+  margin: 8px 0 0;
+}
+.bp-page .bp-header > button {
+  padding: 10px 16px;
+  border: 1px solid #8b9bb5;
+  background: transparent;
+  color: white;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.bp-business > button {
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 10px;
+  background: #172c4e;
+  color: white;
+  cursor: pointer;
+}
+.bp-page button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
