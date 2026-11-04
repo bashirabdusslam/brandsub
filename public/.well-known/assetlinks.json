@@ -1,0 +1,14 @@
+[
+    {
+        "relation":  [
+                         "delegate_permission/common.handle_all_urls"
+                     ],
+        "target":  {
+                       "namespace":  "android_app",
+                       "package_name":  "com.brandsub.app",
+                       "sha256_cert_fingerprints":  [
+                                                        "0E:D3:8A:5B:BE:7C:56:2F:8C:30:88:ED:BF:B7:AC:2F:24:E6:0B:45:83:65:80:88:BE:A2:5C:46:DE:58:11:CB"
+                                                    ]
+                   }
+    }
+]

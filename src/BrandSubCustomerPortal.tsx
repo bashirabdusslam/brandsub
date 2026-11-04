@@ -4,7 +4,7 @@ import "./CustomerBiometric.css";
 import { useCustomerBiometricLock } from "./useCustomerBiometricLock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { customerDb } from "./customerAuthClient";
 import type { User } from "@supabase/supabase-js";
 import "./BrandSubCustomerPortal.css";
 import { useProviderSystemTheme } from "./useProviderSystemTheme";
@@ -13,19 +13,6 @@ import { useInstallProvider, markInstallProviderApplied } from "./useInstallProv
 import { useCustomerBrowserNavigation } from "./useCustomerBrowserNavigation";
 import { useCustomerAndroidBack } from "./useCustomerAndroidBack";
 import BrandSubCustomerDashboard from "./BrandSubCustomerDashboard";
-const customerDb = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-    import.meta.env.VITE_SUPABASE_ANON_KEY,
-  {
-    auth: {
-      storageKey: "brandsub-public-customer-v1",
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-    },
-  }
-);
 
 type Step =
   | "landing"
@@ -389,6 +376,11 @@ export default function BrandSubCustomerPortal() {
   const loginLock = useRef(false);
   const registrationIntent = useRef(Boolean(new URLSearchParams(window.location.search).get("provider")));
 
+  // A selected provider is a portal boundary, never permission to access an account.
+  const [portalProviderSlug, setPortalProviderSlug] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get("provider") || readRememberedProvider()?.business_slug || null
+  );
+
   const [providers, setProviders] =
     useState<Provider[]>([]);
 
@@ -539,6 +531,8 @@ export default function BrandSubCustomerPortal() {
       setProviders(directory);
       // The cached choice controls presentation only; refresh it from the server.
       setProvider(current => {
+        const requested = new URLSearchParams(window.location.search).get("provider");
+        if (requested) return directory.find(item => item.business_slug === requested) ?? null;
         if (!current) return null;
         const fresh = directory.find(item => item.business_id === current.business_id) ?? null;
         if (!fresh) {
@@ -582,6 +576,9 @@ export default function BrandSubCustomerPortal() {
   useEffect(() => {
     if (!installReferral.ready || restoringSession || loadingProviders) return;
     if (user) {
+      if (portalProviderSlug) {
+        setProvider(providers.find(item => item.business_slug === portalProviderSlug) ?? null);
+      }
       setDownloadProviderSlug(null);
       setInstallSelectionReady(true);
       installChoiceHandled.current = true;
@@ -612,6 +609,7 @@ export default function BrandSubCustomerPortal() {
       setDownloadProviderSlug(selected.business_slug);
       registrationIntent.current = true;
     }
+    setPortalProviderSlug(selected.business_slug);
     setProvider(selected);
     const url = new URL(window.location.href);
     url.searchParams.set("provider", selected.business_slug);
@@ -620,7 +618,7 @@ export default function BrandSubCustomerPortal() {
     installChoiceHandled.current = true;
     setInstallSelectionReady(true);
   }, [installReferral.ready, installReferral.providerSlug, installReferral.consumed,
-      restoringSession, loadingProviders, providers, user?.id]);
+      restoringSession, loadingProviders, providers, user?.id, portalProviderSlug]);
 
   useEffect(() => {
     if (!installSelectionReady || user || provider || !providers.length) return;
@@ -647,7 +645,7 @@ export default function BrandSubCustomerPortal() {
   }, [providers, provider, user, installSelectionReady]);
 
   useEffect(() => {
-    if (!user || loadingProviders) { setAccount(null); return; }
+    if (!user || loadingProviders || !installSelectionReady) { setAccount(null); return; }
     let cancelled = false;
     setAccount(null);
     setCheckingAccount(true);
@@ -657,9 +655,15 @@ export default function BrandSubCustomerPortal() {
         if (routeError) throw routeError;
         if (cancelled) return;
         let selected: Provider | null = null;
+        const requested = portalProviderSlug
+          ? providers.find(item => item.business_slug === portalProviderSlug) ?? null : null;
+        if (portalProviderSlug && !requested) throw new Error("This provider is currently unavailable. Please contact support.");
         if (route?.success === true && typeof route.business_id === "string") {
           selected = providers.find(item => item.business_id === route.business_id) ?? null;
           if (!selected) throw new Error("Your provider is currently unavailable. Please contact support.");
+          if (requested && selected.business_id !== requested.business_id) {
+            throw new Error(`This account does not belong to ${requested.brand_name || requested.business_name}. Sign in with an account registered with this provider.`);
+          }
         } else if (registrationIntent.current && provider && route?.message === "No active customer account was found.") {
           selected = provider;
         } else {
@@ -682,7 +686,7 @@ export default function BrandSubCustomerPortal() {
     };
     void checkAccount();
     return () => { cancelled = true; };
-  }, [user?.id, providers, loadingProviders, provider?.business_id]);
+  }, [user?.id, providers, loadingProviders, provider?.business_id, portalProviderSlug, installSelectionReady]);
 
   function updateField(
     field: keyof FormFields,
@@ -703,6 +707,7 @@ export default function BrandSubCustomerPortal() {
         (item) => item.business_id === businessId
       ) ?? null;
 
+    setPortalProviderSlug(selected?.business_slug ?? null);
     setProvider(selected);
     setAccount(null);
     setError("");
@@ -823,6 +828,8 @@ export default function BrandSubCustomerPortal() {
               customer_username:
                 form.username.trim().toLowerCase(),
               customer_phone: form.phone.trim(),
+              customer_provider_slug: provider.business_slug,
+              customer_provider_id: provider.business_id,
             },
           },
         });
@@ -871,6 +878,9 @@ export default function BrandSubCustomerPortal() {
       if (data?.success !== true || typeof data.business_id !== "string" || typeof data.user_id !== "string" || typeof data.session?.access_token !== "string" || typeof data.session?.refresh_token !== "string") throw new Error("The server did not confirm your login.");
       const selected = providers.find(item => item.business_id === data.business_id);
       if (!selected) throw new Error("Your provider is currently unavailable. Please contact support.");
+      if (portalProviderSlug && selected.business_slug !== portalProviderSlug) {
+        throw new Error(`This account does not belong to ${provider?.brand_name || provider?.business_name || portalProviderSlug}. Sign in with an account registered with this provider.`);
+      }
       const { data: sessionData, error: sessionError } = await customerDb.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
       if (sessionError) throw sessionError;
       if (sessionData.user?.id !== data.user_id) { await customerDb.auth.signOut({ scope: "local" }); throw new Error("Login session could not be confirmed."); }

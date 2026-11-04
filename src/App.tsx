@@ -462,8 +462,12 @@ function BrandSubOwnerApp() {
 
 // Native apps open the customer portal on every path.
 // On the web, /customer opens the customer portal; other paths use owner/admin auth.
+import CustomerEmailConfirmation, { useCustomerEmailConfirmation } from "./CustomerEmailConfirmation";
+
 export default function App() {
+  const confirmEmail = useCustomerEmailConfirmation();
   const emailReturn = useCustomerEmailReturn();
+  if (confirmEmail) return <CustomerEmailConfirmation />;
   if (emailReturn) return <CustomerEmailReturn />;
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
 
