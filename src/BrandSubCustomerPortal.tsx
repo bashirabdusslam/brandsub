@@ -810,6 +810,7 @@ export default function BrandSubCustomerPortal() {
         "provider",
         provider.business_slug
       );
+      redirect.searchParams.set("email_return", "1");
 
       const { data, error: authError } =
         await customerDb.auth.signUp({

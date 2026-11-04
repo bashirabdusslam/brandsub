@@ -1,3 +1,5 @@
+import "./customerEmailReturnBootstrap";
+import CustomerEmailReturn, { useCustomerEmailReturn } from "./CustomerEmailReturn";
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import type { FormEvent } from "react";
@@ -461,6 +463,8 @@ function BrandSubOwnerApp() {
 // Native apps open the customer portal on every path.
 // On the web, /customer opens the customer portal; other paths use owner/admin auth.
 export default function App() {
+  const emailReturn = useCustomerEmailReturn();
+  if (emailReturn) return <CustomerEmailReturn />;
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
 
   if (Capacitor.isNativePlatform() || path === "/customer") {
