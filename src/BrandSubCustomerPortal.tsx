@@ -1,3 +1,4 @@
+import {stopCustomerPush} from "./useCustomerNotifications";
 import { chooseGuestStore, isDefaultOfficialEntry, officialStore } from "./customerStoreEntry";
 import { useProviderAppTheme } from "./useProviderAppTheme";
 import "./LunoSubTheme.css";
@@ -972,6 +973,7 @@ export default function BrandSubCustomerPortal() {
     setError("");
 
     try {
+      await stopCustomerPush();
       const { error: signOutError } =
         await customerDb.auth.signOut({
           scope: "local",

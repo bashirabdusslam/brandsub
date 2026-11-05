@@ -1,3 +1,5 @@
+import {useCustomerNotifications} from "./useCustomerNotifications";
+import CustomerNotificationInbox from "./CustomerNotificationInbox";
 import CustomerPurchaseHistory, {archivePurchase} from "./CustomerPurchaseHistory";
 import AirtimePurchase from "./AirtimePurchase";
 import { useCustomerViewHistory, useCustomerBackLayer } from "./useCustomerViewHistory";
@@ -902,6 +904,8 @@ export default function BrandSubCustomerDashboard(props: Props) {
   const isLuno = props.appTheme === "lunosub";
   const [accountSheet, setAccountSheet] = useState<"profile" | "password" | "pin" | "notifications" | null>(null);
   const [sheetBusy, setSheetBusy] = useState(false);
+  const notifications = useCustomerNotifications(props.customerPinDb, props.businessId, () => { if (!sheetBusy) setAccountSheet("notifications"); });
+  useEffect(() => { if (accountSheet === "notifications") void notifications.refresh(0); }, [accountSheet, notifications.refresh]);
   const [profileName, setProfileName] = useState<string | null>(null);
   const customerName = profileName ?? props.customerName;
   useEffect(() => { setProfileName(null); }, [props.businessId, props.customerName]);
@@ -1111,7 +1115,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
           {!service && tab === "home" ? <>
             <button className="cd-home-avatar" onClick={() => go("profile")} aria-label="Open profile">{props.logoUrl && props.logoUrl !== failedLogo ? <img src={props.logoUrl} alt="" onError={() => setFailedLogo(props.logoUrl)}/> : customerName.slice(0, 1).toUpperCase()}</button>
             <div className="cd-home-welcome"><small>{greeting()}</small><strong>Welcome</strong></div>
-            <button className="cd-home-bell" aria-label="Open notifications" onClick={() => setAccountSheet("notifications")}><HomeIcon name="bell"/></button>
+            <button className="cd-home-bell" aria-label={`Open notifications, ${notifications.unread} unread`} onClick={() => setAccountSheet("notifications")}><HomeIcon name="bell"/>{notifications.unread > 0 && <span className="bn-badge">{notifications.unread > 99 ? "99+" : notifications.unread}</span>}</button>
           </> : <>
             {(service || tab !== "home") && <button type="button" className="cd-page-back" aria-label="Go back" onClick={() => { if (!navigation.back()) go("home"); }}>‹</button>}
             <h1>{service ? "Bill Payments" : tab === "support" ? "Support" : tab === "rewards" ? "Refer & Earn" : tab === "wallet" ? (isLuno ? "Transactions" : "Wallet") : "Profile"}</h1>
@@ -1180,6 +1184,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
             </>
           ) : (
             <>
+              {tab === "home" && isLuno && notifications.unread > 0 && <button type="button" className="bn-unread-shortcut" onClick={() => setAccountSheet("notifications")}>{notifications.unread} unread messages <span aria-hidden="true">→</span></button>}
               {tab === "home" && (isLuno ? <LunoCustomerHome
                 businessName={props.businessName} customerName={customerName} logoUrl={props.logoUrl}
                 balance={walletBalance} hidden={hidden} fundingOpen={fundingOpen} busy={walletBusy || props.busy}
@@ -1243,7 +1248,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
                   <button type="button" className="cd-account-row" disabled={!props.onAppearanceChange} onClick={() => props.onAppearanceChange?.((props.appearance ?? "light") === "dark" ? "light" : "dark")}>
                     <span className="cd-account-row-icon"><DetailIcon name="sun"/></span><span><strong>Dark Mode</strong><small>{props.appearance === "dark" ? "Dark theme enabled" : "Light theme enabled"}</small></span><span role="switch" aria-checked={props.appearance === "dark"} className={`cd-switch ${props.appearance === "dark" ? "is-on" : ""}`}/>
                   </button>
-                  <div className="cd-account-row"><span className="cd-account-row-icon"><HomeIcon name="bell"/></span><span><strong>Notifications</strong><small>Push notifications are not connected yet</small></span><span className="cd-switch" aria-hidden="true"/></div>
+                  <button type="button" className="cd-account-row" onClick={() => setAccountSheet("notifications")}><span className="cd-account-row-icon"><HomeIcon name="bell"/></span><span><strong>Notifications</strong><small>{notifications.unread} unread · Messages from your provider</small></span><span aria-hidden="true">›</span></button>
                   <button type="button" className="cd-account-row" disabled={!props.biometric?.native || props.biometric.busy} onClick={() => { void props.biometric?.toggle(); }}>
                     <span className="cd-account-row-icon"><DetailIcon name="fingerprint"/></span><span><strong>Fingerprint Lock</strong><small>{!props.biometric?.native ? "Available in the Android app" : props.biometric.busy ? "Confirm your fingerprint…" : props.biometric.enabled ? "App lock enabled on this phone" : "Protect your account when reopening the app"}</small></span><span role="switch" aria-checked={props.biometric?.enabled ?? false} className={`cd-switch ${props.biometric?.enabled ? "is-on" : ""}`}/>
                   </button>
@@ -1255,7 +1260,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
           )}
         </main>
 
-        {accountSheet === "notifications" && <AccountSheet title="Notifications" busy={false} onClose={() => setAccountSheet(null)}><div className="cd-empty"><h3>Notifications are coming soon</h3><p>You can view your completed wallet activity in History.</p></div></AccountSheet>}
+        {accountSheet === "notifications" && <AccountSheet title="Notifications" busy={false} onClose={() => setAccountSheet(null)}><CustomerNotificationInbox inbox={notifications}/></AccountSheet>}
 
         <nav className="cd-bottom" aria-label="Customer navigation">
           {(isLuno ? [

@@ -1,3 +1,4 @@
+import ProviderNotifications from "./ProviderNotifications";
 import ProviderCustomerQr from "./ProviderCustomerQr";
 import ProviderCustomerManagement from "./ProviderCustomerManagement";
 import {useOwnerViewHistory} from "./useOwnerViewHistory";
@@ -704,7 +705,7 @@ function OwnerBusinessDashboardBody({
             VTU SERVICES PAGE
         ================================= */}
 
-        {overview && page === "management" && <ProviderCustomerManagement key={businessId+":"+managementRefresh} businessId={businessId} onBusy={setManagementBusy}/>}
+        {overview && page === "management" && <><ProviderCustomerManagement key={businessId+":"+managementRefresh} businessId={businessId} onBusy={setManagementBusy}/><ProviderNotifications key={`messages:${businessId}`} businessId={businessId}/></>}
 
           {overview && page === "services" && (
           <>
