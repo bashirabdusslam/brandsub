@@ -69,6 +69,6 @@ export default function ProviderDataReadiness({ businessId }: { businessId: stri
       {summary.unconfirmed > 0 && <p>{summary.unconfirmed} plan(s) need provider verification or manual cost confirmation before enabling.</p>}
       {summary.other > 0 && <p>{summary.other} enabled plan(s) belong to a different supplier and will not appear in Buy Data.</p>}
     </>}
-    <p className="pc-note">Add plans below, confirm their provider cost, then save their selling price and Enabled status. Customers can use “Refresh plans and services” to see updates. Your business must also have an active subscription and a published store. Use the Data Purchases control above when setup is complete.</p>
+    <p className="pc-note">Open Data Plans to add plans, confirm their provider cost, and save their selling price and Enabled status. Return here when the plans are ready. Customers can use “Refresh plans and services” to see updates. Your business must also have an active subscription and a published store. Use the Data Purchases control above when setup is complete.</p>
   </section></>;
 }

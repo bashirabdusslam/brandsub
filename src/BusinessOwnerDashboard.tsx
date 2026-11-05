@@ -1,7 +1,9 @@
 import ProviderNotifications from "./ProviderNotifications";
 import ProviderCustomerQr from "./ProviderCustomerQr";
 import ProviderCustomerManagement from "./ProviderCustomerManagement";
-import {useOwnerViewHistory} from "./useOwnerViewHistory";
+import {useOwnerViewHistory,type OwnerPage} from "./useOwnerViewHistory";
+import {workspacePages,workspaceGroups} from "./providerWorkspacePages";
+import "./ProviderWorkspace.css";
 import ProviderAirtimeSettings from "./ProviderAirtimeSettings";
 import ProviderDataReadiness from "./ProviderDataReadiness";
 import ProviderAppThemeSettings from "./ProviderAppThemeSettings";
@@ -52,16 +54,7 @@ type Props = {
   onLogout: () => void | Promise<void>;
 };
 
-type Page =
-  | "overview"
-  | "branding"
-  | "services"
-  | "providers"
-  | "payments"
-  | "plans"
-  | "store"
-  | "app"
-  | "management";
+type Page = OwnerPage;
 
 type BrandingField =
   | "display_name"
@@ -181,7 +174,10 @@ function OwnerBusinessDashboardBody({
     useState(false);
 
   const [saving, setSaving] = useState(false);
-  const {page,navigate:changePage}=useOwnerViewHistory(businessId,{blocked:managementBusy||logoutBusy||saving,menuOpen,closeMenu:()=>setMenuOpen(false),onBack});
+  const {page:storedPage,navigate:changePage}=useOwnerViewHistory(businessId,{blocked:managementBusy||logoutBusy||saving,menuOpen,closeMenu:()=>setMenuOpen(false),onBack});
+  const page:Page=storedPage === "management" ? "customers" : storedPage;
+  const [openGroup,setOpenGroup]=useState<string|null>(null);
+  useEffect(()=>{setOpenGroup(workspaceGroups.find(group=>group.pages.includes(page))?.id??null);},[page]);
 
 
   const [brandingError, setBrandingError] =
@@ -301,7 +297,7 @@ function OwnerBusinessDashboardBody({
 
   useEffect(() => {
     if (
-      page === "branding" &&
+      (page === "branding" || page === "appearance") &&
       overview &&
       !brandingLoaded
     ) {
@@ -438,12 +434,14 @@ function OwnerBusinessDashboardBody({
 
   function refreshCurrentPage() {
     if(managementBusy)return;
-    if(page==="management"){setManagementRefresh(v=>v+1);return;}
+    if(!overview){void loadOverview();return;}
+    if(page==="appearance"){void loadBranding();setManagementRefresh(v=>v+1);return;}
+    if(["customers","wallet","orders","pending","ledger","tiers","audit","notifications","appearance","contacts","data-setup"].includes(page)){setManagementRefresh(v=>v+1);return;}
     if (page === "overview" || page === "app") {
       void loadOverview();
     } else if (page === "branding") {
       void loadBranding();
-    } else if (page === "services") {
+    } else if (page === "services" || page === "airtime-settings") {
       setServicesRefreshKey(
         (current) => current + 1
       );
@@ -480,16 +478,8 @@ function OwnerBusinessDashboardBody({
       ? branding.secondary_color
       : DEFAULT_SECONDARY;
 
-  const pageTitles: Record<Page, string> = {
-    management: "Customers & Transactions", overview: "Overview", branding: "Branding", services: "VTU Services", providers: "API Providers",
-    payments: "Payment Gateway", plans: "Data Plans", store: "Customer Store Preview", app: "Customer App Link",
-  };
-  const pageDescriptions: Record<Page, string> = {
-    management: "Manage customers, wallet credits, pricing tiers and order reviews.", overview: "Your business, services and account at a glance.", branding: "Give your customer app its own identity.",
-    services: "Choose the services available to your customers.", providers: "Connect and manage your service suppliers.",
-    payments: "Manage the gateways used to fund customer wallets.", plans: "Set the plans and prices your customers see.",
-    store: "Review your storefront before sharing it.", app: "Bring customers directly to your branded portal.",
-  };
+  const pageTitles = Object.fromEntries(Object.entries(workspacePages).map(([key,value])=>[key,value.title])) as Record<Page,string>;
+  const pageDescriptions = Object.fromEntries(Object.entries(workspacePages).map(([key,value])=>[key,value.description])) as Record<Page,string>;
   const customerLink = overview ? `https://brandsub.vercel.app/customer?provider=${encodeURIComponent(overview.business_slug)}&screen=register` : "";
   async function copyLink() {
     try { await navigator.clipboard.writeText(customerLink); setLinkNotice("Customer link copied."); }
@@ -501,12 +491,15 @@ function OwnerBusinessDashboardBody({
     catch (err) { if (!(err instanceof Error && err.name === "AbortError")) setLinkNotice("Could not share. Use Copy Link instead."); }
   }
   function renderMenu(mobile: boolean) {
+    const item=(id:Page)=><button type="button" key={id} className={`bo-menu-button ${page===id?"bo-menu-active":""}`} aria-current={page===id?"page":undefined} disabled={managementBusy||logoutBusy||saving} onClick={()=>navigate(id)}><span>{workspacePages[id].title}</span></button>;
     return <>
-      <div className="bo-brand"><span className="bo-logo">B</span><div><strong>BrandSub</strong><small>Business workspace</small></div>{mobile && <button type="button" className="bo-menu-close" aria-label="Close business menu" onClick={() => setMenuOpen(false)}>×</button>}</div>
-      <div className="bo-business-chip"><span>{(overview?.business_name ?? "B").slice(0,1).toUpperCase()}</span><div><strong>{overview?.business_name ?? "Loading business…"}</strong><small>{overview?.business_slug ?? "Your provider account"}</small></div></div>
-      <div className="bo-menu-label">WORKSPACE</div>
-      <nav className="bo-menu-nav" aria-label="Business navigation">{(["overview","branding","services","providers","plans","management","payments","store","app"] as Page[]).map((id,index) => <button type="button" key={id} className={`bo-menu-button ${page === id ? "bo-menu-active" : ""}`} aria-current={page === id ? "page" : undefined} onClick={() => navigate(id)}><span className="bo-menu-icon" aria-hidden="true">{["▦","◈","◉","⇄","▤","♙","▣","⌂","↗"][index]}</span><span>{pageTitles[id]}</span></button>)}</nav>
-      <div className="bo-sidebar-bottom"><button type="button" className="bo-back-sidebar" disabled={managementBusy} onClick={onBack}>← My Businesses</button><button type="button" className="bo-logout" disabled={logoutBusy} onClick={() => void signOut()}>{logoutBusy ? "Signing out…" : "Logout"}</button></div>
+      <div className="bo-brand"><span className="bo-logo">B</span><div><strong>BrandSub</strong><small>Provider account</small></div>{mobile&&<button type="button" className="bo-menu-close" aria-label="Close business menu" onClick={()=>setMenuOpen(false)}>×</button>}</div>
+      <div className="bo-business-chip"><span>{(overview?.business_name??"B").slice(0,1).toUpperCase()}</span><div><strong>{overview?.business_name??"Loading…"}</strong><small>{overview?.business_slug??"Your business"}</small></div></div>
+      <nav className="bo-workspace-nav" aria-label="Business navigation">
+        {item("overview")}
+        {workspaceGroups.map(group=><section className="bo-nav-group" key={group.id}><button type="button" className="bo-group-toggle" aria-expanded={openGroup===group.id} onClick={()=>setOpenGroup(openGroup===group.id?null:group.id)}><span>{group.label}</span><span aria-hidden="true">{openGroup===group.id?"−":"+"}</span></button>{openGroup===group.id&&<div className="bo-group-items">{group.pages.map(item)}</div>}</section>)}
+      </nav>
+      <div className="bo-sidebar-bottom"><button type="button" className="bo-back-sidebar" disabled={managementBusy||logoutBusy||saving} onClick={onBack}>← My Businesses</button><button type="button" className="bo-logout" disabled={logoutBusy||managementBusy||saving} onClick={()=>void signOut()}>{logoutBusy?"Signing out…":"Logout"}</button></div>
     </>;
   }
 
@@ -515,7 +508,7 @@ function OwnerBusinessDashboardBody({
   // =====================================
 
   return (
-    <div className="bo-layout" style={{"--bo-accent": previewPrimary} as CSSProperties}>
+    <div className="bo-layout bo-simple-workspace" style={{"--bo-accent": previewPrimary} as CSSProperties}>
 
       <aside className="bo-sidebar">{renderMenu(false)}</aside>
       <dialog ref={menuDialog} className="bo-mobile-menu" onCancel={event => {event.preventDefault();setMenuOpen(false);}} onClick={event => {if(event.target === event.currentTarget)setMenuOpen(false);}}>
@@ -539,19 +532,21 @@ function OwnerBusinessDashboardBody({
             <p>{pageDescriptions[page]}</p>
           </div>
 
-          <button
+          {["overview","branding","appearance","contacts","store","app"].includes(page) && <button
             type="button"
             className="bo-refresh"
             disabled={
               overviewLoading ||
               brandingLoading ||
-              saving || managementBusy
+              saving || managementBusy || page === "notifications"
             }
             onClick={refreshCurrentPage}
           >
             Refresh
-          </button>
+          </button>}
         </header>
+
+        {overview && page!=="overview" && <details className="bo-page-help"><summary>How to use this page</summary><ol>{workspacePages[page].steps.map(step=><li key={step}>{step}</li>)}</ol></details>}
 
         {overview && page === "app" && <section className="bo-panel bo-customer-link">
           <div className="bo-link-badge">CUSTOMER ACCESS</div><h2>Your customer app link</h2>
@@ -614,7 +609,7 @@ function OwnerBusinessDashboardBody({
             </section>
 
             <section className="bo-quick-grid" aria-label="Quick actions">
-              {([ ["branding","Branding","Logo and colors"], ["providers","API Providers","Connect a supplier"], ["plans","Data Plans","Manage selling prices"], ["app","Customer App","Copy your app link"] ] as const).map(([id,title,detail]) => <button key={id} type="button" onClick={() => navigate(id)}><span className="bo-quick-symbol">{title.slice(0,1)}</span><strong>{title}</strong><small>{detail}</small><span className="bo-quick-arrow" aria-hidden="true">↗</span></button>)}
+              {([ ["customers","Customers","Find or manage a customer"], ["wallet","Add Money","Credit a customer wallet"], ["pending","Pending Sales","Check unfinished purchases"], ["notifications","Send a Message","Reach your customers"] ] as const).map(([id,title,detail]) => <button key={id} type="button" onClick={() => navigate(id)}><span className="bo-quick-symbol">{title.slice(0,1)}</span><strong>{title}</strong><small>{detail}</small><span className="bo-quick-arrow" aria-hidden="true">↗</span></button>)}
             </section>
             <section className="bo-stats">
               <article className="bo-stat">
@@ -641,8 +636,8 @@ function OwnerBusinessDashboardBody({
               </article>
             </section>
 
-            <section className="bo-panel">
-              <h2>Business Information</h2>
+            <details className="bo-panel bo-business-details">
+              <summary>Business details</summary>
 
               <div className="bo-info-row">
                 <span>Business Name</span>
@@ -675,29 +670,9 @@ function OwnerBusinessDashboardBody({
                   )}
                 </strong>
               </div>
-            </section>
+            </details>
 
-            <section className="bo-panel">
-              <h2>Business Setup</h2>
-
-              <p className="bo-description">
-                Customize your branding and
-                configure the services your
-                customers will see.
-              </p>
-
-              <button
-                type="button"
-                className="bo-refresh"
-                onClick={() => navigate("branding")}
-              >
-                Customize Branding
-              </button>
-
-              <div className="bo-setup-note">
-                Connect your API provider, enable your services and set your selling prices. Preview the customer store before sharing your link.
-              </div>
-            </section>
+            <details className="bo-panel bo-first-setup"><summary>First time? Set up your business</summary><ol>{([ ["branding","Add your logo and colors"],["providers","Connect your API supplier"],["plans","Add data plans and prices"],["services","Choose customer services"],["payments","Set up customer payments"],["store","Preview and publish your app"],["data-setup","Enable data sales"],["app","Share your app link"] ] as const).map(([id,label])=><li key={id}><button type="button" onClick={()=>navigate(id)}>{label} <span aria-hidden="true">→</span></button></li>)}</ol></details>
           </>
         )}
 
@@ -705,7 +680,15 @@ function OwnerBusinessDashboardBody({
             VTU SERVICES PAGE
         ================================= */}
 
-        {overview && page === "management" && <><ProviderCustomerManagement key={businessId+":"+managementRefresh} businessId={businessId} onBusy={setManagementBusy}/><ProviderNotifications key={`messages:${businessId}`} businessId={businessId}/></>}
+        {overview && (["customers","wallet","orders","pending","ledger","tiers","audit"] as string[]).includes(page) && <ProviderCustomerManagement key={`${businessId}:${page}:${managementRefresh}`} businessId={businessId} onBusy={setManagementBusy} view={page as "customers"|"wallet"|"orders"|"pending"|"ledger"|"tiers"|"audit"} onOpenView={next=>navigate(next)}/>}
+        {overview && page === "notifications" && <ProviderNotifications key={`messages:${businessId}`} businessId={businessId}/>}
+        {overview && page === "appearance" && brandingError && <p className="bo-error" role="alert">{brandingError}</p>}
+        {overview && page === "appearance" && !branding && !brandingError && <p role="status">Loading your business design…</p>}
+        {overview && page === "appearance" && branding && <ProviderAppThemeSettings key={`theme:${businessId}:${managementRefresh}`} businessId={businessId} businessName={branding?.display_name || overview.business_name} primaryColor={branding?.primary_color || DEFAULT_PRIMARY} secondaryColor={branding?.secondary_color || DEFAULT_SECONDARY}/>}
+        {overview && page === "contacts" && <ProviderContactSettings key={`contacts:${businessId}:${managementRefresh}`} businessId={businessId}/>}
+        {overview && page === "data-setup" && <ProviderDataReadiness key={`readiness:${businessId}:${managementRefresh}`} businessId={businessId}/>}
+        {overview && page === "airtime-settings" && <ProviderAirtimeSettings key={`airtime:${businessId}:${servicesRefreshKey}`} businessId={businessId}/>}
+
 
           {overview && page === "services" && (
           <>
@@ -713,7 +696,6 @@ function OwnerBusinessDashboardBody({
             key={`${businessId}:${servicesRefreshKey}`}
             businessId={businessId}
           />
-          <ProviderAirtimeSettings key={`airtime:${businessId}:${servicesRefreshKey}`} businessId={businessId}/>
           </>
         )}
 
@@ -744,7 +726,6 @@ function OwnerBusinessDashboardBody({
 
         {overview && page === "plans" && (
           <>
-          <ProviderDataReadiness key={`readiness:${businessId}`} businessId={businessId} />
           <BusinessDataPlans
             key={`${businessId}:${plansRefreshKey}`}
             businessId={businessId}
@@ -793,9 +774,7 @@ function OwnerBusinessDashboardBody({
               </div>
             )}
 
-            <ProviderAppThemeSettings key={`theme:${businessId}`} businessId={businessId} businessName={branding?.display_name || overview.business_name} primaryColor={branding?.primary_color || DEFAULT_PRIMARY} secondaryColor={branding?.secondary_color || DEFAULT_SECONDARY}/>
 
-            <ProviderContactSettings key={businessId} businessId={businessId}/>
 
             {/* LOGO UPLOAD */}
 
