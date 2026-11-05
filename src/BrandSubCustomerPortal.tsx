@@ -373,7 +373,6 @@ export default function BrandSubCustomerPortal() {
   const [downloadProviderSlug, setDownloadProviderSlug] = useState<string | null>(null);
   const installChoiceHandled = useRef(false);
   const defaultOfficialEntry = useRef(isDefaultOfficialEntry(new URLSearchParams(window.location.search), readRememberedProvider()?.business_slug));
-  const [entryCheckFailed, setEntryCheckFailed] = useState(false);
 
   const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginKind, setLoginKind] = useState<"Phone" | "Username" | "Email">("Phone");
@@ -591,15 +590,8 @@ export default function BrandSubCustomerPortal() {
     if (installChoiceHandled.current) return;
     const params = new URLSearchParams(window.location.search);
     const remembered = readRememberedProvider();
-    // A referrer lookup failure is different from a confirmed absence of a referrer.
-    if (!params.get("provider") && !remembered && !installReferral.providerSlug
-      && installReferral.status === "unavailable") {
-      setProvider(null);
-      setEntryCheckFailed(true);
-      setError("We could not check your download link. Reopen your business link, or continue with BrandSub below.");
-      setInstallSelectionReady(true);
-      return;
-    }
+    // With no explicit or remembered provider, the company store is the guest default.
+    // A known provider link/referrer is still selected and validated by chooseGuestStore.
     const choice = chooseGuestStore(params, installReferral, remembered?.business_slug);
     const selected = providers.find(item => item.business_slug === choice.slug);
     if (!selected || (choice.slug === officialStore.slug && selected.business_id !== officialStore.id)) {
@@ -620,6 +612,10 @@ export default function BrandSubCustomerPortal() {
     setProvider(selected);
     const url = new URL(window.location.href);
     url.searchParams.set("provider", selected.business_slug);
+    if (choice.source === "official") {
+      setStep("register");
+      url.searchParams.set("screen", "register");
+    }
     if (choice.defaultOfficial) url.searchParams.set("entry", "official");
     else url.searchParams.delete("entry");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
@@ -1881,11 +1877,7 @@ saveProfile={async (name, phone) => {
         </div>
       )}
 
-      {entryCheckFailed && (
-        <div className="cp-connected" role="status">
-          <button type="button" className="cp-primary-button" onClick={() => window.location.replace("/customer?provider=brandsub&screen=register")}>Continue with BrandSub</button>
-        </div>
-      )}
+
 
       {error && (
         <div
