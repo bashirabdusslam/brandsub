@@ -1,9 +1,10 @@
+import {notificationImageUrl} from "./notificationMedia";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Capacitor} from "@capacitor/core";
 import type {PluginListenerHandle} from "@capacitor/core";
 import {PushNotifications} from "@capacitor/push-notifications";
 import type {SupabaseClient} from "@supabase/supabase-js";
-export type CustomerMessage={id:string;title:string;body:string;created_at:string;read_at:string|null};
+export type CustomerMessage={id:string;title:string;body:string;created_at:string;read_at:string|null;image_path?:string|null;image_url?:string|null};
 function installationId(){const key="brandsub-push-installation-v1";let id=localStorage.getItem(key);if(!id||!/^[0-9a-f-]{36}$/i.test(id)){id=crypto.randomUUID();localStorage.setItem(key,id);}return id;}
 let stopCurrentPush:(()=>Promise<void>)|undefined;
 export async function stopCustomerPush(){await stopCurrentPush?.();}
@@ -16,7 +17,7 @@ export function useCustomerNotifications(db:SupabaseClient|undefined,businessId:
  const {data,error:rpcError}=await db.rpc("brandsub_notification_inbox",{p_business_id:businessId,p_offset:nextOffset});if(rpcError)throw rpcError;
  if(!data||!Array.isArray(data.items)||!Number.isInteger(data.unread))throw new Error("Invalid inbox response");
  if(!data.items.every((m:CustomerMessage)=>m&&typeof m.id==="string"&&typeof m.title==="string"&&typeof m.body==="string"&&typeof m.created_at==="string"&&(m.read_at===null||typeof m.read_at==="string")))throw new Error("Invalid inbox message");
- if(live.current&&version===request.current){setItems(data.items);setUnread(data.unread);setOffset(nextOffset);currentOffset.current=nextOffset;}
+ if(live.current&&version===request.current){setItems(data.items.map((item:CustomerMessage)=>({...item,image_url:notificationImageUrl(db,item.image_path)})));setUnread(data.unread);setOffset(nextOffset);currentOffset.current=nextOffset;}
  }catch{if(live.current&&version===request.current)setError("Messages could not be loaded. Please refresh.");}finally{if(live.current&&version===request.current)setLoading(false);}},[db,businessId]);
  useEffect(()=>{live.current=true;setItems([]);setUnread(0);currentOffset.current=0;void refresh(0);const update=()=>{if(document.visibilityState==="visible")void refresh();};const timer=window.setInterval(update,60000);window.addEventListener("focus",update);document.addEventListener("visibilitychange",update);return()=>{live.current=false;request.current++;clearInterval(timer);window.removeEventListener("focus",update);document.removeEventListener("visibilitychange",update);};},[refresh]);
  useEffect(()=>{if(!native||!db)return;let active=true;const handles:PluginListenerHandle[]=[];stopping.current=false;

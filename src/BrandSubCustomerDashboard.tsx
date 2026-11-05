@@ -628,8 +628,8 @@ function PasswordSettings({change, requestCode, onBusy}: {
   </section>;
 }
 
-function AccountSheet({title, busy, onClose, children}: {
-  title: string; busy: boolean; onClose: () => void; children: ReactNode;
+function AccountSheet({title, busy, onClose, children, notification = false}: {
+  title: string; busy: boolean; onClose: () => void; children: ReactNode; notification?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useCustomerBackLayer(true, onClose, busy);
@@ -641,7 +641,7 @@ function AccountSheet({title, busy, onClose, children}: {
     element.showModal();
     return () => { element.close(); document.body.style.overflow = overflow; };
   }, []);
-  return <dialog ref={dialog} className="cd-account-sheet" aria-labelledby="cd-sheet-title" aria-busy={busy}
+  return <dialog ref={dialog} className={`cd-account-sheet${notification ? " bn-notification-dialog" : ""}`} aria-labelledby="cd-sheet-title" aria-busy={busy}
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <div className="cd-sheet-handle" aria-hidden="true"/>
     <header className="cd-sheet-heading"><h2 id="cd-sheet-title">{title}</h2><button type="button" disabled={busy} onClick={onClose} aria-label="Close settings">×</button></header>
@@ -1184,8 +1184,9 @@ export default function BrandSubCustomerDashboard(props: Props) {
             </>
           ) : (
             <>
-              {tab === "home" && isLuno && notifications.unread > 0 && <button type="button" className="bn-unread-shortcut" onClick={() => setAccountSheet("notifications")}>{notifications.unread} unread messages <span aria-hidden="true">→</span></button>}
+              
               {tab === "home" && (isLuno ? <LunoCustomerHome
+                unreadNotifications={notifications.unread}
                 businessName={props.businessName} customerName={customerName} logoUrl={props.logoUrl}
                 balance={walletBalance} hidden={hidden} fundingOpen={fundingOpen} busy={walletBusy || props.busy}
                 moreServicesOpen={moreServicesOpen} onMoreServicesChange={setMoreServicesOpen}
@@ -1248,7 +1249,8 @@ export default function BrandSubCustomerDashboard(props: Props) {
                   <button type="button" className="cd-account-row" disabled={!props.onAppearanceChange} onClick={() => props.onAppearanceChange?.((props.appearance ?? "light") === "dark" ? "light" : "dark")}>
                     <span className="cd-account-row-icon"><DetailIcon name="sun"/></span><span><strong>Dark Mode</strong><small>{props.appearance === "dark" ? "Dark theme enabled" : "Light theme enabled"}</small></span><span role="switch" aria-checked={props.appearance === "dark"} className={`cd-switch ${props.appearance === "dark" ? "is-on" : ""}`}/>
                   </button>
-                  <button type="button" className="cd-account-row" onClick={() => setAccountSheet("notifications")}><span className="cd-account-row-icon"><HomeIcon name="bell"/></span><span><strong>Notifications</strong><small>{notifications.unread} unread · Messages from your provider</small></span><span aria-hidden="true">›</span></button>
+                  <button type="button" className="cd-account-row" role="switch" aria-label="Phone notifications" aria-checked={notifications.pushState === "on"} disabled={!notifications.native || notifications.pushBusy} onClick={() => { void (notifications.pushState === "on" ? notifications.disable() : notifications.enable()); }}><span className="cd-account-row-icon"><HomeIcon name="bell"/></span><span><strong>Notifications</strong><small>{!notifications.native ? "Phone alerts are available in the Android app" : notifications.pushBusy ? "Updating…" : notifications.pushState === "on" ? "Enabled on this phone" : "Tap to enable phone notifications"}</small></span><span className={`cd-switch ${notifications.pushState === "on" ? "is-on" : ""}`} aria-hidden="true"/></button>
+                  {notifications.pushError && <p className="cd-muted" role="alert">{notifications.pushError}</p>}
                   <button type="button" className="cd-account-row" disabled={!props.biometric?.native || props.biometric.busy} onClick={() => { void props.biometric?.toggle(); }}>
                     <span className="cd-account-row-icon"><DetailIcon name="fingerprint"/></span><span><strong>Fingerprint Lock</strong><small>{!props.biometric?.native ? "Available in the Android app" : props.biometric.busy ? "Confirm your fingerprint…" : props.biometric.enabled ? "App lock enabled on this phone" : "Protect your account when reopening the app"}</small></span><span role="switch" aria-checked={props.biometric?.enabled ?? false} className={`cd-switch ${props.biometric?.enabled ? "is-on" : ""}`}/>
                   </button>
@@ -1260,7 +1262,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
           )}
         </main>
 
-        {accountSheet === "notifications" && <AccountSheet title="Notifications" busy={false} onClose={() => setAccountSheet(null)}><CustomerNotificationInbox inbox={notifications}/></AccountSheet>}
+        {accountSheet === "notifications" && <AccountSheet title="Notifications" notification busy={false} onClose={() => setAccountSheet(null)}><CustomerNotificationInbox inbox={notifications}/></AccountSheet>}
 
         <nav className="cd-bottom" aria-label="Customer navigation">
           {(isLuno ? [

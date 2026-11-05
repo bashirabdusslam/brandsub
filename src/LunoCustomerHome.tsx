@@ -14,6 +14,7 @@ export default function LunoCustomerHome(props: {
   funding: ReactNode; walletMessage: string | null;
   onToggleBalance: () => void; onToggleFunding: () => void;
   onProfile: () => void; onNotifications: () => void; onHistory: () => void;
+  unreadNotifications?: number;
   onService: (service: Service, network?: string) => void;
 }) {
   const showServices = props.moreServicesOpen;
@@ -23,7 +24,7 @@ export default function LunoCustomerHome(props: {
     <header className="ls-header"><button type="button" className="ls-brand" onClick={props.onProfile} aria-label="Open profile">
       <span className="ls-brand-mark">{props.logoUrl && !failedLogo ? <img src={props.logoUrl} alt="" onError={() => setFailedLogo(true)}/> : props.businessName.slice(0,1).toUpperCase()}</span>
       <strong>{props.businessName}</strong>
-    </button><button type="button" className="ls-bell" aria-label="Open notifications" onClick={props.onNotifications}><LunoIcon name="bell"/></button></header>
+    </button><button type="button" className="ls-bell" aria-label={`Open notifications, ${props.unreadNotifications ?? 0} unread`} onClick={props.onNotifications}><LunoIcon name="bell"/>{(props.unreadNotifications ?? 0) > 0 && <span className="bn-badge">{(props.unreadNotifications ?? 0) > 99 ? "99+" : props.unreadNotifications}</span>}</button></header>
     <p className="ls-welcome">Welcome{props.customerName ? `, ${props.customerName}` : ""}</p>
     <section className="ls-wallet" aria-label="Wallet balance"><div className="ls-wallet-info">
       <button type="button" className="ls-balance-toggle" onClick={props.onToggleBalance} aria-label={props.hidden ? "Show wallet balance" : "Hide wallet balance"} aria-pressed={props.hidden}>Wallet Balance <LunoIcon name="eye"/></button>
