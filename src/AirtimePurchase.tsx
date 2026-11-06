@@ -1,3 +1,4 @@
+import {PurchaseReceipt,PurchasePin,PurchaseActions} from "./PurchasePresentation";
 import {archivePurchase} from "./CustomerPurchaseHistory";
 import {useEffect,useRef,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
@@ -96,16 +97,15 @@ export default function AirtimePurchase(props:{db:SupabaseClient;businessId:stri
     }catch(cause){if(id===generation.current)setError(errorText(cause));}
     finally{lock.current=false;if(id===generation.current){markBusy(false);setPin("");}}
   }
-  return <div className="cd-fields">
+  return <div className="cd-fields cp-confirmation">
     {!ready&&<p role="status">Loading airtime purchase…</p>}
-    {settings&&!attempt&&<p>{settings.is_enabled?`Enter a whole-naira amount between ${formatKobo(settings.min_amount_kobo)} and ${formatKobo(settings.max_amount_kobo)}. The airtime amount is the total charged to your wallet.`:"Your provider has paused airtime purchases."}</p>}
-    {attempt&&<dl className="cd-details"><div><dt>Network</dt><dd>{labels[attempt.network]}</dd></div><div><dt>Recipient</dt><dd>{attempt.phone}</dd></div><div><dt>Airtime amount</dt><dd>{formatKobo(attempt.amount)}</dd></div><div><dt>Total</dt><dd>{formatKobo(attempt.amount)}</dd></div><div><dt>Status</dt><dd>{status}</dd></div><div><dt>Order reference</dt><dd style={{overflowWrap:"anywhere"}}>{attempt.id}</dd></div></dl>}
-    {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
-    {!attempt&&<button type="button" className="cd-primary" disabled={busy||!ready||!settings?.is_enabled} onClick={()=>void run("prepare")}>Continue to PIN</button>}
-    {attempt&&["prepared","unconfirmed","queued"].includes(status)&&<><label>Transaction PIN<input type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={event=>setPin(event.target.value.replace(/[^0-9]/g,""))} disabled={busy}/></label><button type="button" className="cd-primary" disabled={busy||pin.length!==4} onClick={()=>void run("send")}>{busy?"Please wait…":status==="prepared"?"Confirm Airtime Purchase":"Retry Same Request"}</button></>}
-    {attempt&&<button type="button" className="cd-link" disabled={busy||!ready} onClick={()=>void run("check")}>Check Purchase Status</button>}
-    {attempt&&<p>You can start another purchase. This order remains in Purchase history and may still complete; the new order has a separate confirmation and charge.</p>}
-    {attempt&&<button type="button" className="cd-link" disabled={busy} onClick={()=>void run("clear")}>{terminal||attempt.submitted?"Start New Purchase":"Change Details"}</button>}
-    {!settings&&<button type="button" className="cd-link" disabled={busy} onClick={()=>setReload(value=>value+1)}>Reload Airtime Setup</button>}
+    {settings&&!attempt&&<div className="cp-review-intro"><h3>Review your airtime</h3><strong>{/^[1-9][0-9]{0,5}$/.test(props.amount.trim())?formatKobo((BigInt(props.amount.trim())*100n).toString()):"Enter an amount"}</strong><p>{props.network} · {props.phone}</p><p>{settings.is_enabled?`Allowed amounts: ${formatKobo(settings.min_amount_kobo)} – ${formatKobo(settings.max_amount_kobo)}. The airtime amount is your total wallet charge.`:"Your provider has paused airtime purchases."}</p></div>}
+    {attempt&&<PurchaseReceipt status={status} amount={attempt.amount} phone={attempt.phone} description="Airtime top-up" network={labels[attempt.network]} reference={attempt.id} verified={status==="successful"}/>}
+    {error&&<p className="cp-error" role="alert">{error}</p>}{notice&&<p className="cp-notice" role="status">{notice}</p>}
+    {!attempt&&<button type="button" className="cd-primary" disabled={busy||!ready||!settings?.is_enabled} onClick={()=>void run("prepare")}>Review & Continue</button>}
+    {attempt&&["prepared","unconfirmed","queued"].includes(status)&&<PurchasePin value={pin} onChange={setPin} busy={busy} onPay={()=>void run("send")} buttonLabel={status==="prepared"?"Confirm & Pay":"Retry Same Request"}/>}
+    {attempt&&<PurchaseActions><button type="button" className="cd-link" disabled={busy||!ready} onClick={()=>void run("check")}>Check order status</button><button type="button" className="cd-link" disabled={busy} onClick={()=>void run("clear")}>{terminal||attempt.submitted?"Start new purchase":"Change details"}</button></PurchaseActions>}
+    {attempt&&!terminal&&attempt.submitted&&<p className="cp-small">This order stays in Purchase history and may still complete. A new purchase has a separate charge.</p>}
+    {!settings&&<button type="button" className="cd-link" disabled={busy} onClick={()=>setReload(value=>value+1)}>Reload airtime setup</button>}
   </div>;
 }

@@ -1,3 +1,5 @@
+import {PurchaseBrand,PurchaseReceipt,PurchasePin,PurchaseActions} from "./PurchasePresentation";
+import "./CustomerPurchasePolish.css";
 import {useCustomerNotifications} from "./useCustomerNotifications";
 import CustomerNotificationInbox from "./CustomerNotificationInbox";
 import CustomerPurchaseHistory, {archivePurchase} from "./CustomerPurchaseHistory";
@@ -641,7 +643,7 @@ function AccountSheet({title, busy, onClose, children, notification = false}: {
     element.showModal();
     return () => { element.close(); document.body.style.overflow = overflow; };
   }, []);
-  return <dialog ref={dialog} className={`cd-account-sheet${notification ? " bn-notification-dialog" : ""}`} aria-labelledby="cd-sheet-title" aria-busy={busy}
+  return <dialog ref={dialog} className={`cd-account-sheet${notification ? " bn-notification-dialog" : title.includes("Purchase") ? " cp-purchase-dialog" : ""}`} aria-labelledby="cd-sheet-title" aria-busy={busy}
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <div className="cd-sheet-handle" aria-hidden="true"/>
     <header className="cd-sheet-heading"><h2 id="cd-sheet-title">{title}</h2><button type="button" disabled={busy} onClick={onClose} aria-label="Close settings">×</button></header>
@@ -745,7 +747,7 @@ function DataPurchase({ db, businessId, plan, phone, onRefresh, onBusy }: {
   onRefresh: () => void;
   onBusy: (busy: boolean) => void;
 }) {
-  type Attempt = { id: string; planId: string; phone: string; amount: string; name: string };
+  type Attempt = { id: string; planId: string; phone: string; amount: string; name: string; network?: string };
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [status, setStatus] = useState("");
   const [pin, setPin] = useState("");
@@ -826,7 +828,7 @@ function DataPurchase({ db, businessId, plan, phone, onRefresh, onBusy }: {
       if (action === "prepare") {
         if (attempt) return;
         if (!plan || !uuid.test(plan.id)) throw new Error("Select a data plan first.");
-        const item = { id: crypto.randomUUID(), planId: plan.id, phone: normalize(phone), amount: amountKobo(plan.selling_price), name: plan.plan_name };
+        const item = { id: crypto.randomUUID(), planId: plan.id, phone: normalize(phone), amount: amountKobo(plan.selling_price), name: plan.plan_name, network:plan.network_code };
         sessionStorage.setItem(key.current, JSON.stringify(item));
         setAttempt(item); setStatus("prepared"); setNotice("Check these details before entering your PIN."); return;
       }
@@ -864,14 +866,13 @@ function DataPurchase({ db, businessId, plan, phone, onRefresh, onBusy }: {
       if (live.current) { setBusy(false); setPin(""); }
     }
   }
-  return <div className="cd-fields" style={{marginTop:16}}>
-    {attempt && <dl className="cd-details"><div><dt>Confirm plan</dt><dd>{attempt.name}</dd></div><div><dt>Recipient</dt><dd>{attempt.phone}</dd></div><div><dt>Total</dt><dd>{formatKobo(attempt.amount)}</dd></div><div><dt>Status</dt><dd>{status}</dd></div><div><dt>Order reference</dt><dd style={{overflowWrap:"anywhere"}}>{attempt.id}</dd></div></dl>}
-    {notice && <p role="status">{notice}</p>}{error && <p role="alert">{error}</p>}
-    {!attempt && <button type="button" className="cd-primary" disabled={busy || !ready || !plan} onClick={() => void run("prepare")}>Continue to PIN</button>}
-    {attempt && !terminal && ["prepared", "unconfirmed", "queued"].includes(status) && <><label>Transaction PIN<input type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={e => setPin(e.target.value.replace(/[^0-9]/g, ""))} disabled={busy}/></label><button type="button" className="cd-primary" disabled={busy || pin.length !== 4} onClick={() => void run("send")}>{busy ? "Please wait…" : status === "prepared" ? "Confirm Purchase" : "Retry Same Request"}</button></>}
-    {attempt && <button type="button" className="cd-link" disabled={busy || !ready} onClick={() => void run("check")}>Check Purchase Status</button>}
-    {attempt && <p>You may start a separate purchase. This order stays in Purchase history and may still complete; a new purchase has its own confirmation and charge.</p>}
-    {attempt && <button type="button" className="cd-primary" disabled={busy} onClick={() => void run("clear")}>Start New Purchase</button>}
+  return <div className="cd-fields cp-confirmation">
+    {attempt ? <PurchaseReceipt status={status} amount={attempt.amount} phone={attempt.phone} description={attempt.name} network={attempt.network?.toUpperCase()} reference={attempt.id} verified={status==="successful"}/> : <div className="cp-review-intro"><h3>Review purchase</h3><strong>{plan ? money(plan.selling_price) : "Choose a plan"}</strong><p>{plan?.plan_name} · {phone}</p><p>Your wallet is charged only when you confirm with your transaction PIN.</p></div>}
+    {notice && <p className="cp-notice" role="status">{notice}</p>}{error && <p className="cp-error" role="alert">{error}</p>}
+    {!attempt && <button type="button" className="cd-primary" disabled={busy || !ready || !plan} onClick={() => void run("prepare")}>Review & Continue</button>}
+    {attempt && !terminal && ["prepared", "unconfirmed", "queued"].includes(status) && <PurchasePin value={pin} onChange={setPin} busy={busy} onPay={()=>void run("send")} buttonLabel={status==="prepared"?"Confirm & Pay":"Retry Same Request"}/>}
+    {attempt && <PurchaseActions><button type="button" className="cd-link" disabled={busy || !ready} onClick={() => void run("check")}>Check order status</button><button type="button" className="cd-link" disabled={busy} onClick={() => void run("clear")}>{status==="prepared"?"Change details":"Start new purchase"}</button></PurchaseActions>}
+    {attempt && !terminal && status!=="prepared" && <p className="cp-small">This order remains in Purchase history and may still complete. A new order has a separate charge.</p>}
   </div>;
 }
 
@@ -882,7 +883,7 @@ function DataPurchaseSheet(props: {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   return <>
-    <button type="button" className="cd-primary" onClick={() => setOpen(true)}><DetailIcon name="cart"/>Complete Purchase</button>
+    <button type="button" className="cd-primary cp-pay-button" onClick={() => setOpen(true)}><DetailIcon name="cart"/>Review & Pay</button>
     {open && <AccountSheet title="Confirm Data Purchase" busy={busy} onClose={() => setOpen(false)}>
       <DataPurchase {...props} onBusy={setBusy}/>
     </AccountSheet>}
@@ -893,7 +894,7 @@ function AirtimePurchaseSheet(props: {db: SupabaseClient; businessId: string; ne
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   return <>
-    <button type="button" className="cd-primary" onClick={() => setOpen(true)}><DetailIcon name="cart"/>Complete Purchase</button>
+    <button type="button" className="cd-primary cp-pay-button" onClick={() => setOpen(true)}><DetailIcon name="cart"/>Review & Pay</button>
     {open && <AccountSheet title="Confirm Airtime Purchase" busy={busy} onClose={() => setOpen(false)}>
       <AirtimePurchase key={props.businessId} {...props} onBusy={setBusy}/>
     </AccountSheet>}
@@ -1106,6 +1107,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
   />;
 
   return (
+    <PurchaseBrand.Provider value={{name:props.businessName,logo:props.logoUrl}}>
     <div className={`cd-root${!service && tab === "home" ? " cd-home-view" : ""}${service ? " cd-service-view" : ""} cd-reference-view`} style={theme} data-mode={props.appearance ?? "light"} data-tab={tab} data-app-theme={props.appTheme ?? "brandsub"}>
       
       
@@ -1118,7 +1120,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
             <button className="cd-home-bell" aria-label={`Open notifications, ${notifications.unread} unread`} onClick={() => setAccountSheet("notifications")}><HomeIcon name="bell"/>{notifications.unread > 0 && <span className="bn-badge">{notifications.unread > 99 ? "99+" : notifications.unread}</span>}</button>
           </> : <>
             {(service || tab !== "home") && <button type="button" className="cd-page-back" aria-label="Go back" onClick={() => { if (!navigation.back()) go("home"); }}>‹</button>}
-            <h1>{service ? "Bill Payments" : tab === "support" ? "Support" : tab === "rewards" ? "Refer & Earn" : tab === "wallet" ? (isLuno ? "Transactions" : "Wallet") : "Profile"}</h1>
+            <h1>{service ? (service === "Data" ? "Buy Data" : service === "Airtime" ? "Buy Airtime" : service) : tab === "support" ? "Support" : tab === "rewards" ? "Refer & Earn" : tab === "wallet" ? (isLuno ? "Transactions" : "Wallet") : "Profile"}</h1>
           </>}
         </header>
 
@@ -1139,41 +1141,19 @@ export default function BrandSubCustomerDashboard(props: Props) {
                 <section className="cd-card"><h2>Service unavailable</h2><p>This service is not enabled by your provider.</p></section>
               ) : service === "Data" || service === "Airtime" ? (
                 <>
-                  <section className="cd-card">
-                    <h2><DetailIcon name="network"/> Network Provider</h2>
-                    <div className="cd-chips">{networks.map((n) => <button key={n} aria-pressed={network === n} onClick={() => { setNetwork(n); setPlanId(""); setDataType("all"); }}>{n}</button>)}</div>
-                  </section>
-                  {service === "Data" && <section className="cd-card cd-fields"><h2><DetailIcon name="swap"/> Data Type</h2>                        <label><span className="cd-sr-only">Data Type</span>
-                          <select value={dataType} onChange={(e) => { setDataType(e.target.value); setPlanId(""); }} disabled={catalogLoading || !!catalogError || !types.length}>
-                            <option value="all">All types</option>
-                            {types.map((t) => <option key={t} value={t}>{t}</option>)}
-                          </select>
-                        </label>
-</section>}
-                  <section className="cd-card cd-fields">
-                    <h2><AppIcon name={service === "Data" ? "data" : "airtime"}/> Purchase Details</h2>
-                    <label className="cd-phone-field">Phone Number<input type="tel" autoComplete="tel" placeholder="08012345678" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-                    {service === "Data" ? (
-                      <>
-                        <label>Data Plan
-                          <select value={selectedPlan?.id ?? ""} onChange={(e) => setPlanId(e.target.value)} disabled={catalogLoading || !!catalogError || !availablePlans.length}>
-                            <option value="">{catalogLoading ? "Loading plans…" : "Select a plan"}</option>
-                            {availablePlans.map((p) => <option key={p.id} value={p.id}>{p.plan_name} · {money(p.selling_price)}{p.validity ? ` · ${p.validity}` : ""}</option>)}
-                          </select>
-                        </label>
-                        {!catalogLoading && !catalogError && !availablePlans.length && <p className="cd-muted">No available plans for this network and type.</p>}
-                        
-                      </>
-                    ) : (
-                      <>
-                        <label>Amount (₦)<input type="number" min="1" step="1" placeholder="Enter amount" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-                        <div className="cd-chips">{[100, 200, 500, 1000, 2000, 5000].map((a) => <button key={a} aria-pressed={amount === String(a)} onClick={() => setAmount(String(a))}>₦{a.toLocaleString()}</button>)}</div>
-                      </>
-                    )}
-                  </section>
-                  <div>
+                  <section className="cp-purchase">
+                    <div className="cp-hero"><div><small>{props.businessName}</small><h2>{service === "Data" ? "Stay connected" : "A little top-up. All set."}</h2><p>{service === "Data" ? "Choose your network and the plan that fits." : "Recharge your number in a few simple steps."}</p></div><span aria-hidden="true"><AppIcon name={service === "Data" ? "data" : "airtime"}/></span></div>
+                    <div className="cp-phone cd-fields"><label>Recipient phone number<input type="tel" inputMode="tel" autoComplete="tel" placeholder="0801 234 5678" value={phone} onChange={e=>setPhone(e.target.value)}/></label></div>
+                    <div className="cp-section"><h2>Select network</h2><div className="cp-networks">{networks.map(n=><button type="button" key={n} aria-pressed={network===n} onClick={()=>{setNetwork(n);setPlanId("");setDataType("all");}}><span className={`cp-network-mark cp-network-${n.toLowerCase()}`}>{n==="9mobile"?"T2":n}</span><strong>{n==="9mobile"?"T2 / 9mobile":n}</strong>{network===n&&<span className="cp-selection" aria-hidden="true">✓</span>}</button>)}</div></div>
+                    {service === "Data" ? <>
+                      <div className="cp-section"><h2>Plan type</h2><div className="cp-types"><button type="button" aria-pressed={dataType==="all"} onClick={()=>{setDataType("all");setPlanId("");}}>All plans</button>{types.map(t=><button type="button" key={t} aria-pressed={dataType===t} onClick={()=>{setDataType(t);setPlanId("");}}>{t}</button>)}</div></div>
+                      <div className="cp-section"><div className="cp-section-heading"><h2>Choose a plan</h2><span>{availablePlans.length} available</span></div><div className="cp-plans">{availablePlans.map(p=><button type="button" key={p.id} aria-pressed={selectedPlan?.id===p.id} onClick={()=>setPlanId(p.id)}><strong>{p.plan_name}</strong><span>{p.validity || "See plan details"}</span><small>{p.plan_type}</small><b>{money(p.selling_price)}</b>{selectedPlan?.id===p.id&&<i className="cp-selection" aria-hidden="true">✓</i>}</button>)}</div>{!catalogLoading&&!catalogError&&!availablePlans.length&&<p className="cp-empty">No plans available for this network and type. Try another selection.</p>}</div>
+                    </> : <div className="cp-section cd-fields"><label>Airtime amount (₦)<input type="number" min="1" step="1" placeholder="Enter amount" value={amount} onChange={e=>setAmount(e.target.value)}/></label><div className="cp-amounts">{[100,200,500,1000,2000,5000].map(a=><button type="button" key={a} aria-pressed={amount===String(a)} onClick={()=>setAmount(String(a))}>₦{a.toLocaleString()}</button>)}</div></div>}
+                    <div className="cp-wallet-line"><span>Wallet balance</span><strong>{walletBalance}</strong></div>
+                    <div className="cp-pay-bar"><div><small>{service === "Data" ? selectedPlan?.plan_name || "Select a plan" : "Airtime top-up"}</small><strong>{service === "Data" ? selectedPlan ? money(selectedPlan.selling_price) : "—" : /^[1-9][0-9]{0,5}$/.test(amount.trim()) ? money(amount.trim()) : "—"}</strong></div>
                     {service === "Data" && props.customerPinDb ? <DataPurchaseSheet db={props.customerPinDb} businessId={props.businessId} plan={selectedPlan} phone={phone} onRefresh={() => { void refreshWallet(); }}/> : service === "Airtime" && props.customerPinDb ? <AirtimePurchaseSheet db={props.customerPinDb} businessId={props.businessId} network={network} phone={phone} amount={amount} onRefresh={() => { void refreshWallet(); }}/> : <button className="cd-primary" disabled>Purchases unavailable</button>}
-                  </div>
+                    </div>
+                  </section>
                 </>
               )  : service === "Cable TV" ? <>
                 <section className="cd-card"><h2><AppIcon name="cable"/> Select Provider</h2><div className="cd-chips">{["DSTV", "GOTV", "StarTimes", "ShowMax"].map(name => <button key={name} aria-pressed={cableProvider === name} onClick={() => setCableProvider(name)}>{name}</button>)}</div></section>
@@ -1275,6 +1255,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
         </nav>
       </div>
     </div>
+    </PurchaseBrand.Provider>
   );
 }
 // END OF FILE
