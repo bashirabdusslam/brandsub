@@ -19,67 +19,16 @@ export function registrationLink(slug: string) {
   url.searchParams.set("provider", slug); url.searchParams.set("screen", "register");
   return url.toString();
 }
-/** Deep links (App Links, brandsub://) that select a provider. */
-export function nativeStoreLink(value: string) { return parseProviderLink(value); }
-
-export type ProviderEntryLink = { provider: string; screen: "register" | "login" };
-const providerHosts = new Set(["brandsub.vercel.app", "www.brandsub.vercel.app"]);
-function entryScreen(value: string | null): "register" | "login" | null {
-  if (value === null || value === "register") return "register";
-  return value === "login" ? "login" : null;
-}
-/**
- * Reads a provider from every link shape the app accepts:
- *  - https://brandsub.vercel.app/customer?provider=<slug>[&screen=register|login] (provider QR / copy link)
- *  - https://brandsub.vercel.app/?provider=<slug> and /join?provider=<slug> (utm_* keys are ignored)
- *  - brandsub://provider/<slug>, brandsub://join/<slug>, brandsub://provider?slug=<slug>
- *  - Play Store links carrying referrer=provider%3D<slug>
- * The slug passes the same check as ?provider=. Returns null for anything else.
- */
-export function parseProviderLink(value: string): ProviderEntryLink | null {
-  const text = value.trim();
-  if (!text || text.length > 2048) return null;
-  let url: URL;
-  try { url = new URL(text); } catch { return null; }
-  if (url.username || url.password) return null;
-  const finish = (raw: string | null, screen: string | null = null): ProviderEntryLink | null => {
-    const provider = (raw ?? "").trim().toLowerCase();
-    const parsedScreen = entryScreen(screen);
-    if (!provider || !validStoreSlug(provider) || !parsedScreen) return null;
-    return { provider, screen: parsedScreen };
-  };
-  if (url.protocol === "brandsub:") {
-    // brandsub://provider/<slug> parses as host "provider", path "/<slug>".
-    const host = url.hostname.toLowerCase();
-    if (host !== "provider" && host !== "join") return null;
-    const parts = url.pathname.split("/").filter(Boolean);
-    if (parts.length > 1) return null;
-    let slug = parts[0] ?? url.searchParams.get("slug") ?? url.searchParams.get("provider");
-    try { slug = slug ? decodeURIComponent(slug) : slug; } catch { return null; }
-    return finish(slug, url.searchParams.get("screen"));
-  }
-  if (url.protocol !== "https:") return null;
-  const host = url.hostname.toLowerCase();
-  if (providerHosts.has(host) && !url.port) {
-    // Only provider entry pages; confirmation and email-return links carry other keys and stay with their own handlers.
-    const path = url.pathname.replace(/\/+$/, "") || "/";
-    if (url.hash || (path !== "/customer" && path !== "/" && path !== "/join")) return null;
-    if (url.searchParams.getAll("provider").length !== 1 || url.searchParams.getAll("screen").length > 1
-      || Array.from(url.searchParams.keys()).some(key => key !== "provider" && key !== "screen" && !key.startsWith("utm_"))) return null;
-    return finish(url.searchParams.get("provider"), url.searchParams.get("screen"));
-  }
-  if (host === "play.google.com" && url.searchParams.get("id") === "com.brandsub.app") {
-    const referrer = new URLSearchParams(url.searchParams.get("referrer") ?? "");
-    return finish(referrer.get("provider"));
-  }
-  return null;
-}
-/** Typed input on the Join screen: a full link, or just the provider code. */
-export function parseProviderInput(value: string): ProviderEntryLink | null {
-  const text = value.trim();
-  const link = parseProviderLink(text);
-  if (link) return link;
-  if (/^(www\.)?brandsub\.vercel\.app\//i.test(text)) return parseProviderLink(`https://${text}`);
-  const code = text.replace(/^@/, "").toLowerCase();
-  return validStoreSlug(code) ? { provider: code, screen: "register" } : null;
+export function nativeStoreLink(value: string) {
+  try {
+    const url = new URL(value);
+    const provider = url.searchParams.get("provider");
+    const screen = url.searchParams.get("screen") ?? "register";
+    if (url.origin !== "https://brandsub.vercel.app" || url.pathname !== "/customer" || url.hash
+      || url.username || url.password || !provider || !validStoreSlug(provider)
+      || url.searchParams.getAll("provider").length !== 1 || url.searchParams.getAll("screen").length > 1
+      || (screen !== "register" && screen !== "login")
+      || Array.from(url.searchParams.keys()).some(key => key !== "provider" && key !== "screen")) return null;
+    return { provider, screen };
+  } catch { return null; }
 }

@@ -17,10 +17,6 @@ import { useInstallProvider, markInstallProviderApplied } from "./useInstallProv
 import { useCustomerBrowserNavigation } from "./useCustomerBrowserNavigation";
 import { useCustomerAndroidBack } from "./useCustomerAndroidBack";
 import BrandSubCustomerDashboard from "./BrandSubCustomerDashboard";
-import JoinProviderPanel from "./JoinProviderPanel";
-import type { JoinableProvider } from "./JoinProviderPanel";
-import type { ProviderEntryLink } from "./customerStoreEntry";
-import brandSubMark from "./assets/brandsub-mark.png";
 
 type Step =
   | "landing"
@@ -420,7 +416,6 @@ export default function BrandSubCustomerPortal() {
     useState(false);
 
   const [busy, setBusy] = useState(false);
-  const [joinScreen, setJoinScreen] = useState<"register" | "login" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -444,7 +439,6 @@ export default function BrandSubCustomerPortal() {
 
 
   useCustomerAndroidBack(() => {
-    if (joinScreen) { setJoinScreen(null); return true; }
     if (busy || restoringSession || checkingAccount || loginLock.current) return true;
     // Keep incomplete verification/profile completion in the current safe flow.
     if (user && (step === "complete" || step === "verify")) return true;
@@ -727,23 +721,6 @@ export default function BrandSubCustomerPortal() {
     setStep(mode);
   }
 
-  function openJoinProvider(mode: "register" | "login") {
-    setError("");
-    setNotice("");
-    setJoinScreen(mode);
-  }
-
-  // Joining reloads into the same ?provider= entry a provider link uses, so the
-  // existing published-provider checks and remembered-provider storage apply.
-  function joinProvider(selected: JoinableProvider, link: ProviderEntryLink) {
-    const full = providers.find(item => item.business_slug === selected.business_slug);
-    if (!full) return;
-    try { localStorage.setItem(rememberedProviderKey, JSON.stringify(full)); }
-    catch { /* The ?provider= entry still selects it for this visit. */ }
-    const query = new URLSearchParams({ provider: full.business_slug, screen: link.screen });
-    window.location.replace(`/customer?${query.toString()}`);
-  }
-
   async function register(
     event: FormEvent<HTMLFormElement>
   ) {
@@ -1016,13 +993,10 @@ export default function BrandSubCustomerPortal() {
     }
   }
 
-  // The official BrandSub store (or no store yet) falls back to the bundled BrandSub mark.
-  const shownLogo = brand.logo
-    ?? (!provider || provider.business_slug === officialStore.slug ? brandSubMark : null);
-  const brandMark = shownLogo ? (
+  const brandMark = brand.logo ? (
     <img
       className="cp-brand-logo"
-      src={shownLogo}
+      src={brand.logo}
       alt={`${brand.name} logo`}
     />
   ) : (
@@ -1212,7 +1186,7 @@ saveProfile={async (name, phone) => {
           customerName={dashboardAccount.display_name}
           email={user.email ?? ""}
           businessName={brand.name}
-          logoUrl={shownLogo}
+          logoUrl={brand.logo}
           primaryColor={colors["--cp-primary"] ?? "#2563EB"}
           secondaryColor={colors["--cp-secondary"] ?? "#0F172A"}
           busy={busy}
@@ -1228,16 +1202,6 @@ saveProfile={async (name, phone) => {
     <div className={`cp-root cp-step-${step}${step === "login" ? " cp-login-reference" : ""}`} style={brand.css} data-mode={appearance} data-app-theme={appTheme.theme}>
       
       
-      {joinScreen && (
-        <JoinProviderPanel
-          providers={providers}
-          loading={loadingProviders}
-          screen={joinScreen}
-          onJoin={joinProvider}
-          onClose={() => setJoinScreen(null)}
-        />
-      )}
-
       <header className="cp-nav">
         <button
           type="button"
@@ -1325,14 +1289,6 @@ saveProfile={async (name, phone) => {
                   I Have an Account
                 </button>
               </div>
-
-              <button
-                type="button"
-                className="cp-join-link"
-                onClick={() => openJoinProvider("register")}
-              >
-                {provider ? "Use a different provider" : "Join a provider"} — link, code or QR
-              </button>
 
               <div className="cp-hero-trust">
                 <span>
@@ -1500,16 +1456,6 @@ saveProfile={async (name, phone) => {
                 ✓
               </span>
             </div>
-          )}
-
-          {(step === "register" || step === "login") && (
-            <button
-              type="button"
-              className="cp-join-link"
-              onClick={() => openJoinProvider(step)}
-            >
-              {provider ? "Not your provider? Join a different one" : "Join a provider"}
-            </button>
           )}
 
           <section className="cp-panel cp-auth-panel">
