@@ -17,6 +17,7 @@ import { useInstallProvider, markInstallProviderApplied } from "./useInstallProv
 import { useCustomerBrowserNavigation } from "./useCustomerBrowserNavigation";
 import { useCustomerAndroidBack } from "./useCustomerAndroidBack";
 import BrandSubCustomerDashboard from "./BrandSubCustomerDashboard";
+import brandSubMark from "./assets/brandsub-mark-navy.png";
 
 type Step =
   | "landing"
@@ -993,10 +994,14 @@ export default function BrandSubCustomerPortal() {
     }
   }
 
-  const brandMark = brand.logo ? (
+  // The bundled BrandSub mark is only a fallback for the official BrandSub store
+  // when it has no uploaded logo; a provider's own branding is never replaced.
+  const shownLogo = brand.logo
+    ?? (provider?.business_id === officialStore.id ? brandSubMark : null);
+  const brandMark = shownLogo ? (
     <img
       className="cp-brand-logo"
-      src={brand.logo}
+      src={shownLogo}
       alt={`${brand.name} logo`}
     />
   ) : (
@@ -1035,7 +1040,7 @@ export default function BrandSubCustomerPortal() {
   ))) {
     return <div className="cp-root" style={brand.css} data-mode={appearance} data-app-theme={appTheme.theme}>
       
-      <div className="cp-boot" role="status" aria-live="polite">{brand.logo && <img src={brand.logo} alt="" style={{width:76,height:76,objectFit:"contain",borderRadius:18,marginBottom:20}}/>}<strong>{brand.name}</strong><p>Your Complete Payment Solution</p><span className="cp-boot-spinner" aria-hidden="true"/><span style={{position:"absolute",width:1,height:1,overflow:"hidden",clipPath:"inset(50%)"}}>Opening your account…</span></div>
+      <div className="cp-boot" role="status" aria-live="polite">{shownLogo && <img src={shownLogo} alt="" style={{width:76,height:76,objectFit:"contain",borderRadius:18,marginBottom:20}}/>}<strong>{brand.name}</strong><p>Your Complete Payment Solution</p><span className="cp-boot-spinner" aria-hidden="true"/><span style={{position:"absolute",width:1,height:1,overflow:"hidden",clipPath:"inset(50%)"}}>Opening your account…</span></div>
     </div>;
   }
 
@@ -1048,7 +1053,7 @@ export default function BrandSubCustomerPortal() {
   if (dashboardAccount && user && provider && (!biometric.ready || biometric.locked)) {
     return <div className="cp-root" style={brand.css} data-mode={appearance} data-app-theme={appTheme.theme}>
       <main className="cp-biometric-lock">
-        {brand.logo && <img src={brand.logo} alt=""/>}
+        {shownLogo && <img src={shownLogo} alt=""/>}
         <h1>{brand.name}</h1><h2>Unlock your account</h2>
         <p>Confirm your fingerprint to continue.</p>
         {biometric.error && <p role="alert">{biometric.error}</p>}
@@ -1186,7 +1191,7 @@ saveProfile={async (name, phone) => {
           customerName={dashboardAccount.display_name}
           email={user.email ?? ""}
           businessName={brand.name}
-          logoUrl={brand.logo}
+          logoUrl={shownLogo}
           primaryColor={colors["--cp-primary"] ?? "#2563EB"}
           secondaryColor={colors["--cp-secondary"] ?? "#0F172A"}
           busy={busy}

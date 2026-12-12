@@ -44,7 +44,7 @@ foreach ($filter in @($activity.SelectNodes('intent-filter'))) {
     if ($null -ne $main -and $null -ne $launcher) { [void]$activity.RemoveChild($filter) }
 }
 $aliases = @(
-    @{ Name='.BrandSubLauncher'; Label='BrandSub'; Icon='@mipmap/ic_launcher'; Enabled='true' },
+    @{ Name='.BrandSubLauncher'; Label='BrandSub'; Icon='@mipmap/brandsub_launcher_official'; Enabled='true' },
     @{ Name='.DataSubLauncher'; Label='datasub'; Icon='@mipmap/brandsub_launcher_datasub'; Enabled='false' },
     @{ Name='.AlrahuzDataLauncher'; Label='ALRAHUZDATA'; Icon='@mipmap/brandsub_launcher_alrahuzdata'; Enabled='false' }
 )
