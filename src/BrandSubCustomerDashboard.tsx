@@ -1192,9 +1192,11 @@ export default function BrandSubCustomerDashboard(props: Props) {
               {tab === "home" && !isKasuwa && (isLuno ? <LunoCustomerHome
                 unreadNotifications={notifications.unread}
                 businessName={props.businessName} customerName={customerName} logoUrl={props.logoUrl}
+                greeting={greeting()}
                 balance={walletBalance} hidden={hidden} fundingOpen={fundingOpen} busy={walletBusy || props.busy}
-                moreServicesOpen={moreServicesOpen} onMoreServicesChange={setMoreServicesOpen}
                 walletMessage={wallet && wallet.status !== "active" ? walletNotice : null}
+                serviceReady={name => catalogLoading || catalogError ? null : serviceEnabled(name)}
+                recent={history(true)}
                 onToggleBalance={() => setHidden(value => !value)} onToggleFunding={() => setFundingOpen(value => !value)}
                 onProfile={() => go("profile")} onNotifications={() => setAccountSheet("notifications")} onHistory={() => go("wallet")}
                 onService={(name, selectedNetwork) => { open(name); if (selectedNetwork) setNetwork(selectedNetwork); }}
