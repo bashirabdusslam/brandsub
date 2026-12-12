@@ -8,6 +8,7 @@ import { useCustomerViewHistory, useCustomerBackLayer } from "./useCustomerViewH
 import LunoCustomerHome from "./LunoCustomerHome";
 import type { AppThemeCode } from "./appThemeTypes";
 import "./LunoSubTheme.css";
+import "./CustomerCardsPolish.css";
 import CustomerProviderContact from "./CustomerProviderContact";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, FormEvent } from "react";
@@ -185,6 +186,13 @@ function parseCatalog(value: unknown, businessId: string): Catalog {
     throw new Error("Invalid catalogue details.");
   }
   return value as unknown as Catalog;
+}
+/** Card label only: the network and plan type are already shown around the card. */
+function planSize(plan: Plan) {
+  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let label = plan.plan_name.trim().replace(new RegExp(`^(${escape(plan.network_code)}|9mobile|t2)\\s+`, "i"), "");
+  if (plan.plan_type) label = label.replace(new RegExp(`\\s+${escape(plan.plan_type)}$`, "i"), "");
+  return label.trim() || plan.plan_name;
 }
 const money = (value: string) =>
   new Intl.NumberFormat("en-NG", {
@@ -457,10 +465,10 @@ function TransactionHistory({ businessId, loader, compact = false, refreshKey }:
   }, [businessId, connected, compact, offset, limit, retry, refreshKey]);
   if (!connected) return <div className="cd-empty"><AppIcon name="wallet"/><h3>History is being connected</h3><p>Your wallet balance is available above.</p></div>;
   return <div className="cd-history">
-    <div className="cd-section-title"><h2>{compact ? "Latest transactions" : "Transaction History"}</h2><button className="cd-link" disabled={loading} onClick={() => setRetry(v => v + 1)}>Refresh</button></div>
+    {compact && <div className="cd-section-title"><h2>Latest transactions</h2><button className="cd-link" disabled={loading} onClick={() => setRetry(v => v + 1)}>Refresh</button></div>}
     {loading ? <p role="status">Loading transactions…</p> : error ? <p role="alert">{error}</p> : items.length === 0 ? <div className="cd-empty"><AppIcon name="wallet"/><h3>{offset ? "No more transactions" : "No transactions yet"}</h3><p>Your completed wallet activity will appear here.</p></div> : items.map(item => <div className="cd-transaction" key={item.id}>
       <button className="cd-transaction-button" aria-expanded={selected === item.id} onClick={() => setSelected(selected === item.id ? null : item.id)}>
-        <span className="cd-transaction-icon"><AppIcon name={item.operation === "purchase" ? "airtime" : "wallet"}/></span>
+        <span className={`cd-transaction-icon cd-tx-${item.operation}`}><AppIcon name={item.operation !== "purchase" ? "wallet" : item.source === "brandsub_data" ? "data" : "airtime"}/></span>
         <span className="cd-transaction-description"><strong>{item.operation === "funding" ? "Wallet funding" : item.operation === "refund" ? "Refund" : item.source === "brandsub_airtime" ? "Airtime purchase" : item.source === "brandsub_data" ? "Data purchase" : "Purchase"}</strong><small>{new Date(item.created_at).toLocaleString("en-NG", {timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short"})}</small></span>
         <strong className={item.operation === "purchase" ? "" : "cd-credit"}>{BigInt(item.amount_kobo) > 0n ? "+" : ""}{formatKobo(item.amount_kobo)}</strong>
       </button>
@@ -1147,7 +1155,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
                     <div className="cp-section"><h2>Select network</h2><div className="cp-networks">{networks.map(n=><button type="button" key={n} aria-pressed={network===n} onClick={()=>{setNetwork(n);setPlanId("");setDataType("all");}}><span className={`cp-network-mark cp-network-${n.toLowerCase()}`}>{n==="9mobile"?"T2":n}</span><strong>{n==="9mobile"?"T2 / 9mobile":n}</strong>{network===n&&<span className="cp-selection" aria-hidden="true">✓</span>}</button>)}</div></div>
                     {service === "Data" ? <>
                       <div className="cp-section"><h2>Plan type</h2><div className="cp-types"><button type="button" aria-pressed={dataType==="all"} onClick={()=>{setDataType("all");setPlanId("");}}>All plans</button>{types.map(t=><button type="button" key={t} aria-pressed={dataType===t} onClick={()=>{setDataType(t);setPlanId("");}}>{t}</button>)}</div></div>
-                      <div className="cp-section"><div className="cp-section-heading"><h2>Choose a plan</h2><span>{availablePlans.length} available</span></div><div className="cp-plans">{availablePlans.map(p=><button type="button" key={p.id} aria-pressed={selectedPlan?.id===p.id} onClick={()=>setPlanId(p.id)}><strong>{p.plan_name}</strong><span>{p.validity || "See plan details"}</span><small>{p.plan_type}</small><b>{money(p.selling_price)}</b>{selectedPlan?.id===p.id&&<i className="cp-selection" aria-hidden="true">✓</i>}</button>)}</div>{!catalogLoading&&!catalogError&&!availablePlans.length&&<p className="cp-empty">No plans available for this network and type. Try another selection.</p>}</div>
+                      <div className="cp-section"><div className="cp-section-heading"><h2>Choose a plan</h2><span>{availablePlans.length} available</span></div><div className="cp-plans">{availablePlans.map(p=><button type="button" key={p.id} aria-pressed={selectedPlan?.id===p.id} onClick={()=>setPlanId(p.id)} aria-label={`${p.plan_name}, ${p.validity || "validity not stated"}, ${money(p.selling_price)}`}><strong>{planSize(p)}</strong><small>{p.plan_type}</small><span>{p.validity || "—"}</span><b>{money(p.selling_price)}</b>{selectedPlan?.id===p.id&&<i className="cp-selection" aria-hidden="true">✓</i>}</button>)}</div>{!catalogLoading&&!catalogError&&!availablePlans.length&&<p className="cp-empty">No plans available for this network and type. Try another selection.</p>}</div>
                     </> : <div className="cp-section cd-fields"><label>Airtime amount (₦)<input type="number" min="1" step="1" placeholder="Enter amount" value={amount} onChange={e=>setAmount(e.target.value)}/></label><div className="cp-amounts">{[100,200,500,1000,2000,5000].map(a=><button type="button" key={a} aria-pressed={amount===String(a)} onClick={()=>setAmount(String(a))}>₦{a.toLocaleString()}</button>)}</div></div>}
                     <div className="cp-wallet-line"><span>Wallet balance</span><strong>{walletBalance}</strong></div>
                     <div className="cp-pay-bar"><div><small>{service === "Data" ? selectedPlan?.plan_name || "Select a plan" : "Airtime top-up"}</small><strong>{service === "Data" ? selectedPlan ? money(selectedPlan.selling_price) : "—" : /^[1-9][0-9]{0,5}$/.test(amount.trim()) ? money(amount.trim()) : "—"}</strong></div>
@@ -1193,7 +1201,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
                 {!isLuno && walletCard}
                 {wallet?.status === "not_created" && <section className="cd-card"><h2>Set up your wallet</h2><p>This creates your wallet account with {props.businessName}. No payment is collected.</p><button className="cd-primary" disabled={walletBusy} onClick={() => void refreshWallet(true)}>Set Up Wallet</button></section>}
                 {props.customerPinDb && <CustomerPurchaseHistory db={props.customerPinDb} businessId={props.businessId}/>}
-                <section id="cd-wallet-history" className="cd-card"><div className="cd-section-title"><h2>Wallet activity</h2><button className="cd-link" disabled={walletBusy} onClick={() => void refreshWallet(false)}>Refresh Balance</button></div>{history()}</section>
+                <section id="cd-wallet-history" className="cd-card"><div className="cd-section-title"><h2>Wallet activity</h2><button className="cd-link" disabled={walletBusy} onClick={() => void refreshWallet(false)}>Refresh</button></div>{history()}</section>
               </>}
 
               {tab === "rewards" && <>
