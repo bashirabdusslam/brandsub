@@ -1,6 +1,6 @@
 /* BrandSub customer typography and registration layout. */
 .cp-root {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: var(--font-sans) !important;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -47,7 +47,7 @@
 .cp-root.cp-step-register .cp-center-heading h1 {
   color: var(--auth-ink) !important;
   font-size: 28px !important; line-height: 1.2 !important;
-  font-weight: 700 !important; letter-spacing: -.5px !important;
+  font-weight: var(--ct-strong-weight) !important; letter-spacing: -.5px !important;
   margin: 0 0 10px !important;
 }
 .cp-root.cp-step-register .cp-center-heading p {

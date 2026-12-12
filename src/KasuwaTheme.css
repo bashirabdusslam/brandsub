@@ -1,0 +1,134 @@
+/*
+ * Kasuwa customer layout: bright, rounded, provider-coloured.
+ * Pure CSS (no images, no extra libraries) so it stays light on low-end Android phones.
+ */
+.cd-root[data-app-theme="kasuwa"] {
+  --ks-bg:#f4f6fb; --ks-card:#ffffff; --ks-text:#101828; --ks-muted:#5b6474; --ks-line:#e4e8f0;
+  --ks-brand:var(--cd-brand,#0b6e4f); --ks-on-brand:var(--cd-on-brand,#fff);
+  --ks-second:var(--cd-secondary,#f59e0b);
+  --ks-tint:color-mix(in srgb,var(--ks-brand) 12%,#fff);
+  --ks-shadow:0 1px 2px rgba(16,24,40,.05),0 6px 16px rgba(16,24,40,.06);
+}
+.cd-root[data-app-theme="kasuwa"][data-mode="dark"] {
+  --ks-bg:#0e131b; --ks-card:#171e2a; --ks-text:#f3f5f9; --ks-muted:#a9b3c2; --ks-line:#2a3445;
+  --ks-tint:color-mix(in srgb,var(--ks-brand) 26%,#171e2a);
+  --ks-shadow:none;
+}
+html body .cd-root.cd-reference-view[data-app-theme="kasuwa"] {
+  --cd-bg:var(--ks-bg); --cd-card:var(--ks-card); --cd-text:var(--ks-text); --cd-muted:var(--ks-muted); --cd-line:var(--ks-line);
+  background:var(--ks-bg)!important; color:var(--ks-text)!important;
+}
+html body .cd-root[data-app-theme="kasuwa"] .cd-shell { width:100%!important; max-width:520px!important; margin:0 auto!important; background:var(--ks-bg)!important; border-radius:0!important; }
+html body .cd-root[data-app-theme="kasuwa"] .cd-content { background:var(--ks-bg)!important; color:var(--ks-text)!important; padding:16px 16px 112px!important; margin:0!important; border-radius:0!important; }
+html body .cd-root[data-app-theme="kasuwa"].cd-home-view .cd-header { display:none!important; }
+html body .cd-root[data-app-theme="kasuwa"] .cd-header { background:var(--ks-bg)!important; color:var(--ks-text)!important; border-radius:0!important; }
+html body .cd-root[data-app-theme="kasuwa"] .cd-header h1 { color:var(--ks-text)!important; }
+html body .cd-root[data-app-theme="kasuwa"] .cd-card { border-radius:20px!important; border:1px solid var(--ks-line)!important; box-shadow:var(--ks-shadow)!important; }
+
+/* Wallet tab card uses the same gradient as the Kasuwa home card. */
+html body .cd-root.cd-reference-view[data-app-theme="kasuwa"] .cd-wallet {
+  background:radial-gradient(circle at 108% -12%,rgba(255,255,255,.20) 0 32%,transparent 33%),radial-gradient(circle at 100% 115%,color-mix(in srgb,var(--ks-second) 70%,transparent) 0 26%,transparent 27%),linear-gradient(135deg,color-mix(in srgb,var(--ks-brand) 88%,#fff),color-mix(in srgb,var(--ks-brand) 72%,#000))!important;
+  color:var(--ks-on-brand)!important; border:0!important; border-radius:24px!important;
+}
+
+/* Floating pill bottom navigation. */
+html body .cd-root[data-app-theme="kasuwa"] .cd-bottom {
+  left:50%!important; right:auto!important; bottom:max(10px,env(safe-area-inset-bottom,0px))!important; transform:translateX(-50%)!important;
+  width:calc(100% - 24px)!important; max-width:496px!important; min-height:64px!important; padding:6px!important;
+  background:var(--ks-card)!important; border:1px solid var(--ks-line)!important; border-radius:22px!important;
+  box-shadow:0 10px 30px rgba(16,24,40,.14)!important;
+}
+html body .cd-root[data-app-theme="kasuwa"] .cd-bottom button { background:transparent!important; color:var(--ks-muted)!important; border-radius:16px!important; font-size:var(--ct-nav-size)!important; font-weight:var(--ct-nav-weight)!important; gap:3px!important; min-height:52px!important; }
+html body .cd-root[data-app-theme="kasuwa"] .cd-bottom button::before,
+html body .cd-root[data-app-theme="kasuwa"] .cd-bottom button::after { display:none!important; }
+html body .cd-root[data-app-theme="kasuwa"] .cd-bottom button[aria-current="page"] { background:var(--ks-tint)!important; color:var(--ks-brand)!important; font-weight:var(--ct-nav-active-weight)!important; }
+html body .cd-root[data-app-theme="kasuwa"][data-mode="dark"] .cd-bottom button[aria-current="page"] { color:color-mix(in srgb,var(--ks-brand) 45%,#fff)!important; }
+html body .cd-root[data-app-theme="kasuwa"] .cd-bottom button[aria-current="page"] :is(span,svg) { color:inherit!important; }
+
+/* Home */
+.ks-home { display:grid; gap:18px; color:var(--ks-text); }
+.ks-home button { font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.ks-home button:focus-visible { outline:3px solid var(--ks-brand); outline-offset:3px; }
+.ks-home button:disabled { opacity:.55; cursor:default; }
+.ks-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:4px; }
+.ks-brand { display:flex; align-items:center; gap:12px; min-width:0; padding:0; border:0; background:transparent; color:inherit; text-align:left; }
+.ks-logo { flex:0 0 46px; width:46px; height:46px; border-radius:15px; display:grid; place-items:center; overflow:hidden; background:var(--ks-brand); color:var(--ks-on-brand); font-size:20px; font-weight:var(--ct-item-weight); }
+.ks-logo img { width:100%; height:100%; object-fit:contain; background:#fff; }
+.ks-hello { display:flex; flex-direction:column; min-width:0; }
+.ks-hello small { font-size:var(--ct-greeting-size); font-weight:var(--ct-greeting-weight); line-height:1.3; color:var(--ks-muted); }
+.ks-hello strong { font-size:var(--ct-name-size); line-height:1.25; font-weight:var(--ct-name-weight); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ks-icon-button { position:relative; flex:0 0 46px; width:46px; height:46px; display:grid; place-items:center; border:1px solid var(--ks-line); border-radius:15px; background:var(--ks-card); color:var(--ks-text); }
+.ks-icon-button svg { width:22px; height:22px; }
+.ks-icon-button .bn-badge { position:absolute; top:-5px; right:-5px; }
+
+.ks-wallet {
+  position:relative; overflow:hidden; padding:20px; border-radius:24px; color:var(--ks-on-brand);
+  background:
+    radial-gradient(circle at 108% -12%,rgba(255,255,255,.20) 0 32%,transparent 33%),
+    radial-gradient(circle at 100% 115%,color-mix(in srgb,var(--ks-second) 70%,transparent) 0 26%,transparent 27%),
+    linear-gradient(135deg,color-mix(in srgb,var(--ks-brand) 88%,#fff),color-mix(in srgb,var(--ks-brand) 72%,#000));
+  box-shadow:0 12px 26px color-mix(in srgb,var(--ks-brand) 32%,transparent);
+}
+.ks-wallet-top { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:var(--ct-wallet-label-size); font-weight:var(--ct-wallet-label-weight); opacity:.95; }
+.ks-wallet-top button { width:44px; height:44px; margin:-10px -10px -10px 0; border:0; border-radius:50%; background:transparent; color:inherit; display:grid; place-items:center; }
+.ks-wallet-top svg { width:21px; height:21px; }
+.ks-balance { display:block; margin:6px 0 18px; font-size:var(--ct-balance-size); line-height:1.2; font-weight:var(--ct-balance-weight); letter-spacing:-.01em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.ks-wallet-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.ks-wallet-actions button { min-height:48px; display:flex; align-items:center; justify-content:center; gap:8px; border-radius:14px; font-size:var(--ct-button-size); font-weight:var(--ct-button-weight); }
+.ks-wallet-actions svg { width:19px; height:19px; }
+.ks-fund { border:0; background:#fff; color:#101828; }
+.ks-ghost { border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.14); color:inherit; }
+.ks-status { margin:-6px 0 0; font-size:13px; line-height:1.5; color:var(--ks-muted); }
+
+.ks-section { min-width:0; }
+.ks-title { margin:0 0 12px; font-size:var(--ct-heading-size); font-weight:var(--ct-heading-weight); line-height:1.3; color:var(--ks-text); }
+.ks-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:14px 8px; border-radius:22px; background:var(--ks-card); border:1px solid var(--ks-line); box-shadow:var(--ks-shadow); }
+.ks-tile { position:relative; min-width:0; min-height:88px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:8px; padding:4px 2px; border:0; border-radius:16px; background:transparent; color:var(--ks-text); }
+.ks-tile-icon { width:52px; height:52px; display:grid; place-items:center; border-radius:50%; background:var(--ks-tint); color:var(--ks-brand); }
+.ks-tile-icon svg { width:24px; height:24px; }
+.ks-tile-airtime .ks-tile-icon { background:#e8f1ff; color:#1d4ed8; }
+.ks-tile-cable .ks-tile-icon { background:#f3e8ff; color:#7e22ce; }
+.ks-tile-electricity .ks-tile-icon { background:#fff4d6; color:#a15c00; }
+.cd-root[data-mode="dark"] .ks-tile:not(.ks-tile-data) .ks-tile-icon { background:#243044; color:#e6ecf5; }
+.cd-root[data-mode="dark"] .ks-tile-icon { color:color-mix(in srgb,var(--ks-brand) 45%,#fff); }
+.ks-tile-label { font-size:var(--ct-tile-size); line-height:1.25; font-weight:var(--ct-tile-weight); text-align:center; }
+.ks-soon { position:absolute; top:-2px; right:4px; padding:2px 6px; border-radius:999px; background:var(--ks-bg); border:1px solid var(--ks-line); color:var(--ks-muted); font-size:10px; font-weight:600; line-height:1.3; }
+
+.ks-promo { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 16px 16px 18px; border-radius:20px; background:color-mix(in srgb,var(--ks-second) 18%,var(--ks-card)); border:1px solid color-mix(in srgb,var(--ks-second) 30%,var(--ks-card)); }
+.ks-promo div { min-width:0; }
+.ks-promo small { display:block; font-size:var(--ct-caption-size); font-weight:var(--ct-body-weight); letter-spacing:.02em; color:var(--ks-muted); }
+.ks-promo h2 { margin:3px 0 0; font-size:var(--ct-heading-size); line-height:1.3; font-weight:var(--ct-heading-weight); color:var(--ks-text); }
+.ks-promo button { flex-shrink:0; min-height:44px; display:flex; align-items:center; gap:6px; padding:0 16px; border:0; border-radius:999px; background:var(--ks-brand); color:var(--ks-on-brand); font-size:14px; font-weight:var(--ct-button-weight); }
+.ks-promo svg { width:17px; height:17px; }
+
+.ks-networks { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.ks-networks button { min-width:0; min-height:84px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; border:1px solid var(--ks-line); border-radius:18px; background:var(--ks-card); color:var(--ks-text); font-size:var(--ct-tile-size); font-weight:var(--ct-tile-weight); }
+.ks-net { width:36px; height:36px; display:grid; place-items:center; border-radius:50%; font-size:14px; font-weight:var(--ct-item-weight); }
+.ks-net-mtn { background:#ffcc00; color:#111; }
+.ks-net-airtel { background:#e40000; color:#fff; }
+.ks-net-glo { background:#1f9d43; color:#fff; }
+.ks-net-9mobile { background:#006e53; color:#fff; font-size:12px; }
+
+.ks-recent { padding:4px 16px 8px; border-radius:22px; background:var(--ks-card); border:1px solid var(--ks-line); box-shadow:var(--ks-shadow); }
+.ks-recent .cd-history { margin:0; }
+.ks-recent .cd-history > .cd-section-title { display:none!important; }
+.ks-title-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.ks-title-row .ks-title { margin:0; }
+.ks-title-row button { min-height:44px; padding:0 4px; border:0; background:transparent; color:var(--ks-brand); font-size:var(--ct-body-size); font-weight:var(--ct-item-weight); }
+.cd-root[data-mode="dark"] .ks-title-row button { color:color-mix(in srgb,var(--ks-brand) 45%,#fff); }
+
+@media (max-width:350px) {
+  html body .cd-root[data-app-theme="kasuwa"] .cd-content { padding-left:12px!important; padding-right:12px!important; }
+  .ks-tile-icon { width:44px; height:44px; }
+  .ks-tile-label, .ks-networks button { font-size:12px; }
+  .ks-promo { flex-direction:column; align-items:flex-start; }
+}
+
+/* Sign-in screens: bright surface with provider colour. */
+.cp-root[data-app-theme="kasuwa"]:not([data-mode="dark"]) { background:#f4f6fb; }
+
+/* Beat the shared customer heading rules so Kasuwa headings keep their weight. */
+html body .cd-root.cd-root[data-app-theme="kasuwa"] .ks-home :is(.ks-title,.ks-promo h2) { font-weight:var(--ct-heading-weight)!important; letter-spacing:-.01em!important; color:var(--ks-text)!important; }
+html body .cd-root.cd-root[data-app-theme="kasuwa"] .ks-home .ks-title { font-size:var(--ct-heading-size)!important; line-height:1.3!important; }
+html body .cd-root.cd-root[data-app-theme="kasuwa"] .ks-home .ks-promo h2 { font-size:var(--ct-heading-size)!important; line-height:1.3!important; margin:3px 0 0!important; }
+html body .cd-root.cd-root[data-app-theme="kasuwa"] .ks-home .ks-title-row .ks-title { margin:0!important; }
