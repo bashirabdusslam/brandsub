@@ -1,4 +1,6 @@
 import "./customerEmailReturnBootstrap";
+import brandSubMark from "./assets/brandsub-mark-navy.png";
+import brandSubLogo from "./assets/brandsub-logo-navy.png";
 import CustomerEmailReturn, { useCustomerEmailReturn } from "./CustomerEmailReturn";
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
@@ -258,7 +260,7 @@ function BrandSubOwnerApp() {
     return (
       <main className="screen">
         <div className="auth-card">
-          <div className="logo">B</div>
+          <img className="logo logo-mark" src={brandSubMark} alt="BrandSub" />
           <h2>BrandSub</h2>
           <p>Checking your session...</p>
         </div>
@@ -277,7 +279,7 @@ function BrandSubOwnerApp() {
       return (
         <main className="screen">
           <div className="auth-card">
-            <div className="logo">B</div>
+            <img className="logo logo-mark" src={brandSubMark} alt="BrandSub" />
             <h1>BrandSub</h1>
             <p>Checking account permissions...</p>
           </div>
@@ -306,7 +308,7 @@ function BrandSubOwnerApp() {
       return (
         <main className="screen">
           <div className="auth-card">
-            <div className="logo">B</div>
+            <img className="logo logo-mark" src={brandSubMark} alt="BrandSub" />
 
             <h1>Permission Check Failed</h1>
 
@@ -352,9 +354,7 @@ function BrandSubOwnerApp() {
   return (
     <main className="screen">
       <div className="auth-card">
-        <div className="logo">B</div>
-
-        <h1>BrandSub</h1>
+        <h1 className="brand-wordmark"><img src={brandSubLogo} alt="BrandSub" /></h1>
 
         <p className="subtitle">
           Create, Brand & Grow Your VTU Business

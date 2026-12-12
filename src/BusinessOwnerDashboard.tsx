@@ -1,3 +1,4 @@
+import brandSubMark from "./assets/brandsub-mark-navy.png";
 import ProviderNotifications from "./ProviderNotifications";
 import ProviderCustomerQr from "./ProviderCustomerQr";
 import ProviderCustomerManagement from "./ProviderCustomerManagement";
@@ -493,7 +494,7 @@ function OwnerBusinessDashboardBody({
   function renderMenu(mobile: boolean) {
     const item=(id:Page)=><button type="button" key={id} className={`bo-menu-button ${page===id?"bo-menu-active":""}`} aria-current={page===id?"page":undefined} disabled={managementBusy||logoutBusy||saving} onClick={()=>navigate(id)}><span>{workspacePages[id].title}</span></button>;
     return <>
-      <div className="bo-brand"><span className="bo-logo">B</span><div><strong>BrandSub</strong><small>Provider account</small></div>{mobile&&<button type="button" className="bo-menu-close" aria-label="Close business menu" onClick={()=>setMenuOpen(false)}>×</button>}</div>
+      <div className="bo-brand"><span className="bo-logo bo-logo-mark"><img src={brandSubMark} alt="" /></span><div><strong>BrandSub</strong><small>Provider account</small></div>{mobile&&<button type="button" className="bo-menu-close" aria-label="Close business menu" onClick={()=>setMenuOpen(false)}>×</button>}</div>
       <div className="bo-business-chip"><span>{(overview?.business_name??"B").slice(0,1).toUpperCase()}</span><div><strong>{overview?.business_name??"Loading…"}</strong><small>{overview?.business_slug??"Your business"}</small></div></div>
       <nav className="bo-workspace-nav" aria-label="Business navigation">
         {item("overview")}
