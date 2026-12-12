@@ -3,6 +3,7 @@ import {stopCustomerPush} from "./useCustomerNotifications";
 import { chooseGuestStore, isDefaultOfficialEntry, officialStore } from "./customerStoreEntry";
 import { useProviderAppTheme } from "./useProviderAppTheme";
 import "./LunoSubTheme.css";
+import "./KasuwaTheme.css";
 import "./CustomerBiometric.css";
 import { useCustomerBiometricLock } from "./useCustomerBiometricLock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

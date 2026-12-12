@@ -8,6 +8,8 @@ import { useCustomerViewHistory, useCustomerBackLayer } from "./useCustomerViewH
 import LunoCustomerHome from "./LunoCustomerHome";
 import type { AppThemeCode } from "./appThemeTypes";
 import "./LunoSubTheme.css";
+import KasuwaCustomerHome from "./KasuwaCustomerHome";
+import "./KasuwaTheme.css";
 import "./CustomerCardsPolish.css";
 import CustomerProviderContact from "./CustomerProviderContact";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -911,6 +913,7 @@ function AirtimePurchaseSheet(props: {db: SupabaseClient; businessId: string; ne
 
 export default function BrandSubCustomerDashboard(props: Props) {
   const isLuno = props.appTheme === "lunosub";
+  const isKasuwa = props.appTheme === "kasuwa";
   const [accountSheet, setAccountSheet] = useState<"profile" | "password" | "pin" | "notifications" | null>(null);
   const [sheetBusy, setSheetBusy] = useState(false);
   const notifications = useCustomerNotifications(props.customerPinDb, props.businessId, () => { if (!sheetBusy) setAccountSheet("notifications"); });
@@ -985,7 +988,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
   const [savedView] = useState<{ tab: Tab; service: Service | null }>(() => {
     try {
       const value = JSON.parse(sessionStorage.getItem(viewKey) ?? "null");
-      if (value && ["home", "wallet", "rewards", "profile", "support"].includes(value.tab) && (value.tab !== "support" || props.appTheme === "lunosub") &&
+      if (value && ["home", "wallet", "rewards", "profile", "support"].includes(value.tab) && (value.tab !== "support" || props.appTheme === "lunosub" || props.appTheme === "kasuwa") &&
           (value.service === null || ["Data", "Airtime", "Cable TV", "Electricity"].includes(value.service))) {
         return { tab: value.tab, service: value.service };
       }
@@ -1173,7 +1176,20 @@ export default function BrandSubCustomerDashboard(props: Props) {
           ) : (
             <>
               
-              {tab === "home" && (isLuno ? <LunoCustomerHome
+              {tab === "home" && isKasuwa && <KasuwaCustomerHome
+                unreadNotifications={notifications.unread}
+                businessName={props.businessName} customerName={customerName} logoUrl={props.logoUrl}
+                greeting={greeting()}
+                balance={walletBalance} hidden={hidden} fundingOpen={fundingOpen} busy={walletBusy || props.busy}
+                walletMessage={wallet && wallet.status !== "active" ? walletNotice : null}
+                serviceReady={name => catalogLoading || catalogError ? null : serviceEnabled(name)}
+                recent={history(true)}
+                onToggleBalance={() => setHidden(value => !value)} onToggleFunding={() => setFundingOpen(value => !value)}
+                onProfile={() => go("profile")} onNotifications={() => setAccountSheet("notifications")} onHistory={() => go("wallet")}
+                onService={(name, selectedNetwork) => { open(name); if (selectedNetwork) setNetwork(selectedNetwork); }}
+                funding={fundingOpen ? <BankFunding key={props.businessId} businessId={props.businessId} businessName={props.businessName} busy={props.busy || walletBusy} loadBankAccounts={props.loadBankAccounts} createBankAccount={props.createBankAccount} onRefreshBalance={() => void refreshWallet(false)}/> : null}
+              />}
+              {tab === "home" && !isKasuwa && (isLuno ? <LunoCustomerHome
                 unreadNotifications={notifications.unread}
                 businessName={props.businessName} customerName={customerName} logoUrl={props.logoUrl}
                 balance={walletBalance} hidden={hidden} fundingOpen={fundingOpen} busy={walletBusy || props.busy}
@@ -1255,6 +1271,9 @@ export default function BrandSubCustomerDashboard(props: Props) {
         <nav className="cd-bottom" aria-label="Customer navigation">
           {(isLuno ? [
             {id:"home" as const,label:"Home"}, {id:"wallet" as const,label:"Transactions"},
+            {id:"support" as const,label:"Support"}, {id:"profile" as const,label:"Profile"},
+          ] : isKasuwa ? [
+            {id:"home" as const,label:"Home"}, {id:"wallet" as const,label:"Wallet"},
             {id:"support" as const,label:"Support"}, {id:"profile" as const,label:"Profile"},
           ] : [
             {id:"home" as const,label:"Home"}, {id:"wallet" as const,label:"Wallet"},

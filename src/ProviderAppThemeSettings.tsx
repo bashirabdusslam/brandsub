@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { supabase } from "./lib/supabase";
-import { parseAppTheme } from "./appThemeTypes";
+import { APP_THEME_CODES, parseAppTheme } from "./appThemeTypes";
 import type { AppThemeCode } from "./appThemeTypes";
 import "./ProviderAppThemes.css";
+
+const THEME_INFO: Record<AppThemeCode, {name: string; summary: string; promo: string}> = {
+  brandsub: {name: "BrandSub", summary: "Classic layout with a solid wallet card", promo: "Pay bills with ease"},
+  lunosub: {name: "LunoSub", summary: "Dark layout, white wallet card and service tiles", promo: "Get the Best Data Deals"},
+  kasuwa: {name: "Kasuwa", summary: "Bright layout, gradient wallet card and icon grid", promo: "Cheap data for every network"},
+};
 export default function ProviderAppThemeSettings({businessId, businessName, primaryColor, secondaryColor}: {
   businessId: string; businessName: string; primaryColor: string; secondaryColor: string;
 }) {
@@ -48,12 +54,12 @@ export default function ProviderAppThemeSettings({businessId, businessName, prim
   }
   const style = {"--theme-preview-primary":/^#[0-9a-f]{6}$/i.test(primaryColor) ? primaryColor : "#170061", "--theme-preview-secondary":/^#[0-9a-f]{6}$/i.test(secondaryColor) ? secondaryColor : "#0f172a"} as CSSProperties;
   return <section className="bo-panel bo-app-theme" style={style}>
-    <h2>Customer App Theme</h2><p className="bo-description">Choose your customer app layout. Both themes use your business name, logo and brand colours.</p>
+    <h2>Customer App Theme</h2><p className="bo-description">Choose how your customer app looks. Every theme uses your business name, logo and brand colours.</p>
     {loading && <p role="status">Loading app theme…</p>}
     {ready && <>
-      <div className="bo-theme-options" role="group" aria-label="Customer app theme">{(["brandsub","lunosub"] as const).map(code=><button type="button" key={code} aria-pressed={selected === code} className={`bo-theme-option ${selected === code ? "is-selected" : ""}`} disabled={saving} onClick={()=>{setSelected(code);setNotice("");setError("");}}>
-        <span className={`bo-theme-preview bo-theme-preview-${code}`} aria-hidden="true"><span className="bo-preview-brand">{businessName}</span><span className="bo-preview-wallet"><small>Wallet Balance</small><strong>₦0.00</strong><span>＋ Fund Wallet</span></span><span className="bo-preview-actions"><i/><i/><i/><i/></span><span className="bo-preview-promo">{code === "lunosub" ? "Get the Best Data Deals" : "Pay bills with ease"}</span><span className="bo-preview-nav">Home　 ·　 Wallet　 ·　 Profile</span></span>
-        <span className="bo-theme-caption"><strong>{code === "brandsub" ? "BrandSub" : "LunoSub"}</strong><span>{selected === code ? "Selected" : "Select theme"}</span></span><small>{code === "brandsub" ? "Your current customer app layout" : "Dark layout, white wallet card and service tiles"}</small>
+      <div className="bo-theme-options" role="group" aria-label="Customer app theme">{APP_THEME_CODES.map(code=><button type="button" key={code} aria-pressed={selected === code} className={`bo-theme-option ${selected === code ? "is-selected" : ""}`} disabled={saving} onClick={()=>{setSelected(code);setNotice("");setError("");}}>
+        <span className={`bo-theme-preview bo-theme-preview-${code}`} aria-hidden="true"><span className="bo-preview-brand">{businessName}</span><span className="bo-preview-wallet"><small>Wallet Balance</small><strong>₦0.00</strong><span>＋ Fund Wallet</span></span><span className="bo-preview-actions"><i/><i/><i/><i/></span><span className="bo-preview-promo">{THEME_INFO[code].promo}</span><span className="bo-preview-nav">Home　 ·　 Wallet　 ·　 Profile</span></span>
+        <span className="bo-theme-caption"><strong>{THEME_INFO[code].name}</strong><span>{selected === code ? "Selected" : "Select theme"}</span></span><small>{THEME_INFO[code].summary}{saved === code ? " · Live now" : ""}</small>
       </button>)}</div>
       <p className="bo-description">Preview balances are examples. Wallets, payments and customer accounts use the same existing services.</p>
       <button type="button" className="bo-branding-save" disabled={saving || selected === saved} onClick={()=>void save()}>{saving ? "Saving…" : "Save App Theme"}</button>
