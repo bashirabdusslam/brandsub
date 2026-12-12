@@ -31,7 +31,7 @@ function isServiceRow(value: unknown): value is ServiceRow {
 }
 
 function errorMessage(value: unknown): string {
-  return value instanceof Error ? value.message : "An samu matsala. Sake gwadawa.";
+  return value instanceof Error ? value.message : "Something went wrong. Please try again.";
 }
 
 export default function BusinessServices({ businessId }: Props) {

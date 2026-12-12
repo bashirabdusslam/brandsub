@@ -3,7 +3,7 @@
   min-height: 100dvh;
   background: #f4f6fb;
   color: #162033;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 .sa-layout * {
   box-sizing: border-box;

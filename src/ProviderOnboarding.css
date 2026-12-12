@@ -149,7 +149,7 @@
   min-height: 100dvh;
   background: #f4f7fb;
   color: #17233b;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 .bp-page > .bp-grid {
   max-width: 1248px;

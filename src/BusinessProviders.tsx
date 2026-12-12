@@ -129,7 +129,7 @@ function connectionLabel(
 function getErrorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
-    : "An samu matsala. Sake gwadawa.";
+    : "Something went wrong. Please try again.";
 }
 
 export default function BusinessProviders({
@@ -852,8 +852,8 @@ export default function BusinessProviders({
 
                   {confirmRemove === provider.code && (
                     <p className="pr-remove-warning">
-                      Danna Confirm Remove domin
-                      goge wannan provider token.
+                      Tap Confirm Remove to delete
+                      this provider token.
                     </p>
                   )}
 
