@@ -32,11 +32,11 @@ const networks = ["MTN", "Airtel", "Glo", "9mobile"];
 export default function LunoCustomerHome(props: {
   businessName: string; customerName: string; logoUrl: string | null;
   greeting: string;
-  balance: string; hidden: boolean; fundingOpen: boolean; busy: boolean;
-  funding: ReactNode; walletMessage: string | null;
+  balance: string; hidden: boolean; busy: boolean;
+  walletMessage: string | null;
   serviceReady: (service: Service) => boolean | null;
   recent: ReactNode;
-  onToggleBalance: () => void; onToggleFunding: () => void;
+  onToggleBalance: () => void; onAddMoney: () => void;
   onProfile: () => void; onNotifications: () => void; onHistory: () => void;
   unreadNotifications?: number;
   onService: (service: Service, network?: string) => void;
@@ -63,12 +63,11 @@ export default function LunoCustomerHome(props: {
       </div>
       <strong className="ls-balance" aria-live="polite">{props.hidden ? "₦ ••••••" : props.balance}</strong>
       <div className="ls-wallet-actions">
-        <button type="button" className="ls-fund" disabled={props.busy} onClick={props.onToggleFunding} aria-expanded={props.fundingOpen}><LunoIcon name="plus"/>{props.fundingOpen ? "Close" : "Add money"}</button>
+        <button type="button" className="ls-fund" disabled={props.busy} onClick={props.onAddMoney}><LunoIcon name="plus"/>Add money</button>
         <button type="button" className="ls-ghost" onClick={props.onHistory}><LunoIcon name="history"/>History</button>
       </div>
     </section>
     {props.walletMessage && <p className="ls-status">{props.walletMessage}</p>}
-    {props.funding}
 
     <section aria-label="Services">
       <div className="ls-grid">{tiles.map(tile => {

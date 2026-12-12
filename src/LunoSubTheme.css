@@ -31,7 +31,7 @@
 .cd-root[data-app-theme="lunosub"] .cd-content { background:var(--ls-bg)!important; color:var(--ls-text)!important; padding:16px 16px 116px!important; border-radius:0!important; margin:0!important; }
 .cd-root[data-app-theme="lunosub"].cd-home-view .cd-header { display:none!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-header { background:var(--ls-bg)!important; color:var(--ls-text)!important; border-radius:0!important; border-bottom:1px solid var(--ls-line)!important; min-height:64px; box-shadow:none!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-header h1 { color:var(--ls-text)!important; font-size:var(--fs-lg,20px)!important; font-weight:700!important; letter-spacing:-.01em!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-header h1 { color:var(--ls-text)!important; font-size:var(--ct-page-title-size)!important; font-weight:var(--ct-page-title-weight)!important; letter-spacing:-.01em!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-header .cd-page-back { width:40px!important; height:40px!important; top:12px!important; display:grid!important; place-items:center!important; padding:0 0 3px!important; font-size:28px!important; line-height:1!important; color:var(--ls-text)!important; background:var(--ls-card)!important; border:1px solid var(--ls-line)!important; border-radius:13px!important; }
 .cd-root[data-app-theme="lunosub"] .cd-card,.cd-root[data-app-theme="lunosub"] .cd-profile-identity { background:var(--ls-card)!important; color:var(--ls-text)!important; border:1px solid var(--ls-line)!important; border-radius:20px!important; box-shadow:none!important; }
 .cd-root[data-app-theme="lunosub"] .cd-card h2,.cd-root[data-app-theme="lunosub"] .cd-account-row strong { color:var(--ls-text)!important; }
@@ -47,7 +47,7 @@ html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="l
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-link,
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-content .cd-link { color:var(--ls-accent)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-service-tabs button { color:var(--ls-muted)!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-service-tabs button[aria-pressed="true"] { color:var(--ls-text)!important; font-weight:700!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-service-tabs button[aria-pressed="true"] { color:var(--ls-text)!important; font-weight:var(--ct-item-weight)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-service-tabs button[aria-pressed="true"] svg { color:var(--ls-accent)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-service-tabs button[aria-pressed="true"]::after { background:var(--ls-text)!important; }
 
@@ -99,11 +99,11 @@ html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="l
   background:var(--ls-card)!important; border:1px solid var(--ls-line)!important; border-radius:22px!important;
   box-shadow:0 12px 32px rgba(0,0,0,.45)!important;
 }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-bottom button { background:transparent!important; color:var(--ls-muted)!important; border-radius:16px!important; font-size:12px!important; font-weight:500!important; gap:3px!important; min-height:52px!important; padding:4px 2px!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-bottom button { background:transparent!important; color:var(--ls-muted)!important; border-radius:16px!important; font-size:var(--ct-nav-size)!important; font-weight:var(--ct-nav-weight)!important; gap:3px!important; min-height:52px!important; padding:4px 2px!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-bottom button::before,
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-bottom button::after { display:none!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-bottom button :is(span,svg) { color:inherit!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-bottom button[aria-current="page"] { background:var(--ls-tile)!important; color:var(--ls-on-tile)!important; font-weight:700!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cd-bottom button[aria-current="page"] { background:var(--ls-tile)!important; color:var(--ls-on-tile)!important; font-weight:var(--ct-nav-active-weight)!important; }
 
 /* ---------- Home ---------- */
 .ls-home { display:grid; gap:20px; color:var(--ls-text); }
@@ -113,12 +113,12 @@ html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="l
 
 .ls-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:4px; }
 .ls-brand { display:flex; align-items:center; gap:12px; min-width:0; padding:0; border:0; background:transparent; color:inherit; text-align:left; }
-.ls-logo { flex:0 0 46px; width:46px; height:46px; border-radius:15px; display:grid; place-items:center; overflow:hidden; background:var(--ls-brand); color:var(--ls-on-brand); font-size:20px; font-weight:700; box-shadow:0 0 0 1px var(--ls-line); }
+.ls-logo { flex:0 0 46px; width:46px; height:46px; border-radius:15px; display:grid; place-items:center; overflow:hidden; background:var(--ls-brand); color:var(--ls-on-brand); font-size:20px; font-weight:var(--ct-item-weight); box-shadow:0 0 0 1px var(--ls-line); }
 .ls-logo.has-image { background:#fff; }
 .ls-logo img { width:100%; height:100%; object-fit:contain; }
 .ls-hello { display:flex; flex-direction:column; min-width:0; }
-.ls-hello small { font-size:13px; line-height:1.3; color:var(--ls-muted); }
-.ls-hello strong { font-size:19px; line-height:1.25; font-weight:700; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ls-hello small { font-size:var(--ct-greeting-size); font-weight:var(--ct-greeting-weight); line-height:1.3; color:var(--ls-muted); }
+.ls-hello strong { font-size:var(--ct-name-size); line-height:1.25; font-weight:var(--ct-name-weight); letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ls-icon-button { position:relative; flex:0 0 46px; width:46px; height:46px; display:grid; place-items:center; border:1px solid var(--ls-line); border-radius:15px; background:var(--ls-card); color:var(--ls-text); }
 .ls-icon-button svg { width:22px; height:22px; }
 .ls-icon-button .bn-badge { position:absolute; top:-5px; right:-5px; }
@@ -129,22 +129,22 @@ html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="l
 .ls-wallet::after { content:""; position:absolute; width:110px; height:110px; right:-30px; top:-48px; border-radius:50%; border:1.5px solid color-mix(in srgb,var(--ls-brand) 28%,transparent); pointer-events:none; }
 .ls-wallet > * { position:relative; z-index:1; }
 .ls-wallet-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.ls-wallet-label { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:500; color:#4b5058; }
+.ls-wallet-label { display:flex; align-items:center; gap:8px; font-size:var(--ct-wallet-label-size); font-weight:var(--ct-wallet-label-weight); color:#4b5058; }
 .ls-wallet-label i { width:8px; height:8px; border-radius:50%; background:var(--ls-brand); }
 .ls-wallet-top button { width:44px; height:44px; margin:-10px -10px -10px 0; border:0; border-radius:50%; background:transparent; color:#0a0a0a; display:grid; place-items:center; }
 .ls-wallet-top svg { width:21px; height:21px; }
-.ls-balance { display:block; margin:6px 0 18px; font-size:clamp(30px,9vw,38px); line-height:1.12; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:#0a0a0a; overflow-wrap:anywhere; }
+.ls-balance { display:block; margin:6px 0 18px; font-size:var(--ct-balance-size); line-height:1.2; font-weight:var(--ct-balance-weight); letter-spacing:-.01em; font-variant-numeric:tabular-nums; color:#0a0a0a; overflow-wrap:anywhere; }
 .ls-wallet-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.ls-wallet-actions button { min-height:48px; display:flex; align-items:center; justify-content:center; gap:8px; border-radius:14px; font-size:15px; font-weight:600; }
+.ls-wallet-actions button { min-height:48px; display:flex; align-items:center; justify-content:center; gap:8px; border-radius:14px; font-size:var(--ct-button-size); font-weight:var(--ct-button-weight); }
 .ls-wallet-actions svg { width:19px; height:19px; }
 .ls-fund { border:0; background:#0a0a0a; color:#ffffff; }
 .ls-ghost { border:1px solid #dcdfe4; background:#f4f5f7; color:#0a0a0a; }
 .ls-status { margin:-8px 0 0; font-size:13px; line-height:1.5; color:var(--ls-muted); }
 
-.ls-title { margin:0 0 12px; font-size:17px; font-weight:700; line-height:1.3; color:var(--ls-text); }
+.ls-title { margin:0 0 12px; font-size:var(--ct-heading-size); font-weight:var(--ct-heading-weight); line-height:1.3; color:var(--ls-text); }
 .ls-title-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
 .ls-title-row .ls-title { margin:0; }
-.ls-title-row button { min-height:44px; padding:0 4px; border:0; background:transparent; color:var(--ls-accent); font-size:14px; font-weight:600; }
+.ls-title-row button { min-height:44px; padding:0 4px; border:0; background:transparent; color:var(--ls-accent); font-size:var(--ct-body-size); font-weight:var(--ct-item-weight); }
 
 /* 4-column service grid */
 .ls-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:14px 8px; border-radius:22px; background:var(--ls-card); border:1px solid var(--ls-line); }
@@ -152,27 +152,27 @@ html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="l
 .ls-tile-icon { width:54px; height:54px; display:grid; place-items:center; border-radius:18px; background:var(--ls-icon); color:var(--ls-text); }
 .ls-tile-data .ls-tile-icon { background:var(--ls-tile); color:var(--ls-on-tile); }
 .ls-tile-icon svg { width:24px; height:24px; }
-.ls-tile-label { font-size:13px; line-height:1.25; font-weight:600; text-align:center; }
+.ls-tile-label { font-size:var(--ct-tile-size); line-height:1.25; font-weight:var(--ct-tile-weight); text-align:center; }
 .ls-soon { position:absolute; top:-4px; right:2px; padding:2px 7px; border-radius:999px; background:var(--ls-raised); border:1px solid var(--ls-line); color:var(--ls-muted); font-size:10px; font-weight:600; line-height:1.4; }
 
 /* Promo banner */
 .ls-promo { position:relative; overflow:hidden; min-height:0; border-radius:22px; border:1px solid var(--ls-line); color:var(--ls-text);
   background:radial-gradient(circle at 92% 50%,color-mix(in srgb,var(--ls-brand) 45%,transparent) 0 22%,transparent 60%),var(--ls-card); }
 .ls-promo-copy { position:relative; z-index:1; width:66%; box-sizing:border-box; padding:16px 18px; }
-.ls-promo-copy > small { display:block; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--ls-accent); }
-.ls-promo-copy h2 { margin:6px 0 4px; font-size:19px; line-height:1.2; font-weight:700; color:var(--ls-text); }
+.ls-promo-copy > small { display:block; font-size:11px; font-weight:var(--ct-item-weight); letter-spacing:.12em; text-transform:uppercase; color:var(--ls-accent); }
+.ls-promo-copy h2 { margin:6px 0 4px; font-size:var(--ct-heading-size); line-height:1.25; font-weight:var(--ct-heading-weight); color:var(--ls-text); }
 .ls-promo-copy p { margin:0; font-size:13px; line-height:1.4; color:var(--ls-muted); overflow-wrap:anywhere; }
-.ls-promo-copy button { margin-top:10px; min-height:44px; display:inline-flex; align-items:center; gap:6px; padding:0 18px; border:0; border-radius:999px; background:var(--ls-brand); color:var(--ls-on-brand); font-size:14px; font-weight:600; }
+.ls-promo-copy button { margin-top:10px; min-height:44px; display:inline-flex; align-items:center; gap:6px; padding:0 18px; border:0; border-radius:999px; background:var(--ls-brand); color:var(--ls-on-brand); font-size:14px; font-weight:var(--ct-button-weight); }
 .ls-promo-copy button svg { width:17px; height:17px; }
 .ls-sim { position:absolute; right:20px; top:50%; margin-top:-50px; width:74px; height:100px; box-sizing:border-box; padding:12px 0; border-radius:14px; background:var(--ls-second); color:var(--ls-on-second); transform:rotate(-14deg); display:flex; flex-direction:column; align-items:center; justify-content:space-around; box-shadow:0 10px 24px rgba(0,0,0,.45); }
-.ls-sim > strong { font-size:24px; font-weight:700; }
+.ls-sim > strong { font-size:24px; font-weight:var(--ct-item-weight); }
 .ls-chip { display:grid; place-items:center; width:34px; height:27px; border:2px solid #c9c9c9; border-radius:7px; background:#efefef; }
 .ls-chip i { width:16px; height:14px; border:1.5px solid #a1a1a1; border-radius:4px; }
 
 /* Buy by network */
 .ls-networks { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
-.ls-networks button { min-width:0; min-height:84px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; border:1px solid var(--ls-line); border-radius:18px; background:var(--ls-card); color:var(--ls-text); font-size:13px; font-weight:600; }
-.ls-net { width:36px; height:36px; display:grid; place-items:center; border-radius:50%; font-size:14px; font-weight:800; }
+.ls-networks button { min-width:0; min-height:84px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; border:1px solid var(--ls-line); border-radius:18px; background:var(--ls-card); color:var(--ls-text); font-size:var(--ct-tile-size); font-weight:var(--ct-tile-weight); }
+.ls-net { width:36px; height:36px; display:grid; place-items:center; border-radius:50%; font-size:14px; font-weight:var(--ct-item-weight); }
 .ls-net-mtn { background:#ffcc00; color:#111; }
 .ls-net-airtel { background:#e40000; color:#fff; }
 .ls-net-glo { background:#1f9d43; color:#fff; }
@@ -192,10 +192,10 @@ html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="l
 }
 
 /* Beat the shared customer heading/text rules so the home keeps its own type and colours. */
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .ls-home :is(.ls-title,.ls-promo-copy h2) { font-weight:700!important; letter-spacing:-.01em!important; color:var(--ls-text)!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .ls-home .ls-title { font-size:17px!important; line-height:1.3!important; margin:0 0 12px!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .ls-home :is(.ls-title,.ls-promo-copy h2) { font-weight:var(--ct-heading-weight)!important; letter-spacing:-.01em!important; color:var(--ls-text)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .ls-home .ls-title { font-size:var(--ct-heading-size)!important; line-height:1.3!important; margin:0 0 12px!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .ls-home .ls-title-row .ls-title { margin:0!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .ls-home .ls-promo-copy h2 { font-size:19px!important; line-height:1.2!important; margin:6px 0 4px!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .ls-home .ls-promo-copy h2 { font-size:var(--ct-heading-size)!important; line-height:1.25!important; margin:6px 0 4px!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .ls-home .ls-promo-copy p { color:var(--ls-muted)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .ls-home .ls-promo-copy > small { color:var(--ls-accent)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .ls-wallet :is(.ls-balance,.ls-wallet-top button,.ls-ghost) { color:#0a0a0a!important; }

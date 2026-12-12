@@ -32,11 +32,11 @@ const networks = ["MTN", "Airtel", "Glo", "9mobile"];
 export default function KasuwaCustomerHome(props: {
   businessName: string; customerName: string; logoUrl: string | null;
   greeting: string;
-  balance: string; hidden: boolean; fundingOpen: boolean; busy: boolean;
-  funding: ReactNode; walletMessage: string | null;
+  balance: string; hidden: boolean; busy: boolean;
+  walletMessage: string | null;
   serviceReady: (service: Service) => boolean | null;
   recent: ReactNode;
-  onToggleBalance: () => void; onToggleFunding: () => void;
+  onToggleBalance: () => void; onAddMoney: () => void;
   onProfile: () => void; onNotifications: () => void; onHistory: () => void;
   unreadNotifications?: number;
   onService: (service: Service, network?: string) => void;
@@ -62,12 +62,11 @@ export default function KasuwaCustomerHome(props: {
       </div>
       <strong className="ks-balance" aria-live="polite">{props.hidden ? "₦ ••••••" : props.balance}</strong>
       <div className="ks-wallet-actions">
-        <button type="button" className="ks-fund" disabled={props.busy} onClick={props.onToggleFunding} aria-expanded={props.fundingOpen}><KasuwaIcon name="plus"/>{props.fundingOpen ? "Close" : "Add money"}</button>
+        <button type="button" className="ks-fund" disabled={props.busy} onClick={props.onAddMoney}><KasuwaIcon name="plus"/>Add money</button>
         <button type="button" className="ks-ghost" onClick={props.onHistory}><KasuwaIcon name="history"/>History</button>
       </div>
     </section>
     {props.walletMessage && <p className="ks-status">{props.walletMessage}</p>}
-    {props.funding}
 
     <section className="ks-section" aria-label="Services">
       <div className="ks-grid">{tiles.map(tile => {

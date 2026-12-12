@@ -31,7 +31,24 @@
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
-  --fw-bold: 700;
+  --fw-bold: 600; /* Customer app caps weight at semibold; nothing heavier than 600. */
+
+  /* Customer app text roles (all themes: brandsub, lunosub, kasuwa).
+   * Calm, light hierarchy: medium (500) for titles, semibold (600) only for money. */
+  --ct-greeting-size: 13px;   --ct-greeting-weight: var(--fw-regular);
+  --ct-name-size: 19px;       --ct-name-weight: var(--fw-medium);
+  --ct-page-title-size: 19px; --ct-page-title-weight: var(--fw-medium);
+  --ct-wallet-label-size: 14px; --ct-wallet-label-weight: var(--fw-regular);
+  --ct-balance-size: 33px;    --ct-balance-weight: var(--fw-semibold);
+  --ct-button-size: 15px;     --ct-button-weight: var(--fw-medium);
+  --ct-heading-size: 17px;    --ct-heading-weight: var(--fw-medium);
+  --ct-tile-size: 13px;       --ct-tile-weight: var(--fw-regular);
+  --ct-body-size: 14px;       --ct-body-weight: var(--fw-regular);
+  --ct-item-weight: var(--fw-medium);   /* list item titles, chips, field labels */
+  --ct-amount-weight: var(--fw-semibold); /* prices and amounts in lists */
+  --ct-caption-size: 12px;
+  --ct-nav-size: 12px;        --ct-nav-weight: var(--fw-regular); --ct-nav-active-weight: var(--fw-medium);
+  --ct-strong-weight: var(--fw-semibold); /* the heaviest weight the customer app uses */
 }
 html {
   -webkit-text-size-adjust: 100%;

@@ -6,6 +6,7 @@ import CustomerPurchaseHistory, {archivePurchase} from "./CustomerPurchaseHistor
 import AirtimePurchase from "./AirtimePurchase";
 import { useCustomerViewHistory, useCustomerBackLayer } from "./useCustomerViewHistory";
 import LunoCustomerHome from "./LunoCustomerHome";
+import { contactPickerAvailable, pickContactPhone } from "./contactPicker";
 import type { AppThemeCode } from "./appThemeTypes";
 import "./LunoSubTheme.css";
 import KasuwaCustomerHome from "./KasuwaCustomerHome";
@@ -214,6 +215,32 @@ function foreground(hex: string) {
     : "#ffffff";
 }
 
+function RecipientPhoneField(props: { value: string; onChange: (value: string) => void }) {
+  const [canPick] = useState(contactPickerAvailable);
+  const [picking, setPicking] = useState(false);
+  const [pickError, setPickError] = useState("");
+  async function pick() {
+    setPicking(true); setPickError("");
+    try {
+      const number = await pickContactPhone();
+      if (number) props.onChange(number);
+    } catch (cause) {
+      const text = cause instanceof Error ? cause.message : String(cause);
+      if (!/cancel/i.test(text)) setPickError(text || "Could not open your contacts.");
+    } finally { setPicking(false); }
+  }
+  return <div className="cp-phone cd-fields">
+    <label htmlFor="cp-recipient-phone">Recipient phone number</label>
+    <div className="cp-phone-row">
+      <input id="cp-recipient-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0801 234 5678" value={props.value} onChange={e=>props.onChange(e.target.value)}/>
+      {canPick && <button type="button" className="cp-contact-button" aria-label="Choose from contacts" disabled={picking} onClick={() => void pick()}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h13a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4Z"/><path d="M19 8h2M19 12h2M19 16h2"/><circle cx="11" cy="10" r="2.6"/><path d="M6.8 16.5a4.6 4.6 0 0 1 8.4 0"/></svg>
+      </button>}
+    </div>
+    {pickError && <p className="cd-muted" role="alert">{pickError}</p>}
+  </div>;
+}
+
 function BankFunding(props: {
   businessId: string;
   businessName: string;
@@ -352,7 +379,7 @@ function BankFunding(props: {
 
   return (
     <section className="cd-card cd-fields" aria-label="Bank transfer funding">
-      <h2>Add Money by Bank Transfer</h2>
+      <h2>Bank Transfer</h2>
       <p>Your bank account with {props.businessName}.</p>
 
       {loading && <p role="status">Loading saved bank accounts…</p>}
@@ -1012,19 +1039,19 @@ export default function BrandSubCustomerDashboard(props: Props) {
   const [meterType, setMeterType] = useState("prepaid");
   const [rewardTab, setRewardTab] = useState("Overview");
   const [hidden, setHidden] = useState(false);
-  const [fundingOpen, setFundingOpen] = useState(false);
+  const [addMoneyOpen, setAddMoneyOpen] = useState(false);
   const [bannerIndex, setBannerIndex] = useState(0);
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const [moreServicesOpen, setMoreServicesOpen] = useState(false);
-  const navigationSnapshot = {tab, service, fundingOpen, moreServicesOpen, network, phone, amount, planId, dataType, cableProvider, smartCard, meter, meterType, rewardTab, bannerIndex};
-  const viewRoute = `${tab}:${service ?? "none"}:${fundingOpen ? "funding" : "closed"}:${moreServicesOpen && tab === "home" && !service ? "services" : "main"}`;
+  const navigationSnapshot = {tab, service, addMoneyOpen, moreServicesOpen, network, phone, amount, planId, dataType, cableProvider, smartCard, meter, meterType, rewardTab, bannerIndex};
+  const viewRoute = `${tab}:${service ?? "none"}:${addMoneyOpen ? "add-money" : "closed"}:${moreServicesOpen && tab === "home" && !service ? "services" : "main"}`;
   const navigation = useCustomerViewHistory({
     route: viewRoute,
     snapshot: navigationSnapshot,
     blocked: props.busy || sheetBusy,
-    root: {route:"home:none:closed:main", snapshot:{...navigationSnapshot,tab:"home" as Tab,service:null,fundingOpen:false,moreServicesOpen:false}},
+    root: {route:"home:none:closed:main", snapshot:{...navigationSnapshot,tab:"home" as Tab,service:null,addMoneyOpen:false,moreServicesOpen:false}},
     restore: value => {
-      setTab(value.tab); setService(value.service); setFundingOpen(value.fundingOpen); setMoreServicesOpen(value.moreServicesOpen);
+      setTab(value.tab); setService(value.service); setAddMoneyOpen(value.addMoneyOpen); setMoreServicesOpen(value.moreServicesOpen);
       setNetwork(value.network); setPhone(value.phone); setAmount(value.amount); setPlanId(value.planId); setDataType(value.dataType);
       setCableProvider(value.cableProvider); setSmartCard(value.smartCard); setMeter(value.meter); setMeterType(value.meterType);
       setRewardTab(value.rewardTab); setBannerIndex(value.bannerIndex);
@@ -1042,11 +1069,18 @@ export default function BrandSubCustomerDashboard(props: Props) {
   } as CSSProperties;
 
   function go(next: Tab) {
+    setAddMoneyOpen(false);
     setService(null);
     setTab(next);
   }
+  // "Add money" opens its own page (a history entry, so Android back returns to where it was opened).
+  function openAddMoney() {
+    setService(null);
+    setAddMoneyOpen(true);
+  }
   function open(next: Service) {
     setRefresh((value) => value + 1);
+    setAddMoneyOpen(false);
     setService(next);
     setPhone("");
     setAmount("");
@@ -1077,7 +1111,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
     ? "Your wallet is frozen. Please contact your provider."
     : wallet?.status === "not_created"
       ? "Set up your wallet to view its ledger balance."
-      : "Add money by bank transfer. Your balance updates after payment confirmation.";
+      : null;
 
   const walletCard = (
     <>
@@ -1089,27 +1123,32 @@ export default function BrandSubCustomerDashboard(props: Props) {
           </button>
         </div>
         <strong aria-live="polite">{hidden ? "••••••" : walletBalance}</strong>
-        {wallet && wallet.status !== "active" && <p>{walletNotice}</p>}
+        {wallet && wallet.status !== "active" && walletNotice && <p>{walletNotice}</p>}
         <div className="cd-wallet-actions">
-          <button type="button" disabled={walletBusy || props.busy} aria-expanded={fundingOpen} onClick={() => setFundingOpen((value) => !value)}>
-            {fundingOpen ? "Close Funding" : "＋ Add Money"}
+          <button type="button" disabled={walletBusy || props.busy} onClick={openAddMoney}>
+            ＋ Add Money
           </button>
           <button type="button" onClick={() => { go("wallet"); requestAnimationFrame(() => document.getElementById("cd-wallet-history")?.scrollIntoView({behavior: "auto", block: "start"})); }}><HomeIcon name="history"/> History</button>
         </div>
       </section>
-      {fundingOpen && (
-        <BankFunding
-          key={props.businessId}
-          businessId={props.businessId}
-          businessName={props.businessName}
-          busy={props.busy || walletBusy}
-          loadBankAccounts={props.loadBankAccounts}
-          createBankAccount={props.createBankAccount}
-          onRefreshBalance={() => void refreshWallet(false)}
-        />
-      )}
     </>
   );
+
+  const addMoneyPage = (
+    <div className="cd-add-money">
+      <BankFunding
+        key={props.businessId}
+        businessId={props.businessId}
+        businessName={props.businessName}
+        busy={props.busy || walletBusy}
+        loadBankAccounts={props.loadBankAccounts}
+        createBankAccount={props.createBankAccount}
+        onRefreshBalance={() => void refreshWallet(false)}
+      />
+      <p className="cd-muted cd-add-money-hint">Add money by bank transfer. Your balance updates after payment confirmation.</p>
+    </div>
+  );
+  const subPage = service !== null || addMoneyOpen;
 
   const history = (compact = false) => <TransactionHistory
     key={`${props.businessId}:${compact}`} businessId={props.businessId}
@@ -1119,29 +1158,29 @@ export default function BrandSubCustomerDashboard(props: Props) {
 
   return (
     <PurchaseBrand.Provider value={{name:props.businessName,logo:props.logoUrl}}>
-    <div className={`cd-root${!service && tab === "home" ? " cd-home-view" : ""}${service ? " cd-service-view" : ""} cd-reference-view`} style={theme} data-mode={props.appearance ?? "light"} data-tab={tab} data-app-theme={props.appTheme ?? "brandsub"}>
+    <div className={`cd-root${!subPage && tab === "home" ? " cd-home-view" : ""}${subPage ? " cd-service-view" : ""}${addMoneyOpen ? " cd-add-money-view" : ""} cd-reference-view`} style={theme} data-mode={props.appearance ?? "light"} data-tab={tab} data-app-theme={props.appTheme ?? "brandsub"}>
       
       
       
       <div className="cd-shell">
-        <header className={`cd-header${!service && tab === "home" ? " cd-header-home" : ""}`}>
-          {!service && tab === "home" ? <>
+        <header className={`cd-header${!subPage && tab === "home" ? " cd-header-home" : ""}`}>
+          {!subPage && tab === "home" ? <>
             <button className="cd-home-avatar" onClick={() => go("profile")} aria-label="Open profile">{props.logoUrl && props.logoUrl !== failedLogo ? <img src={props.logoUrl} alt="" onError={() => setFailedLogo(props.logoUrl)}/> : customerName.slice(0, 1).toUpperCase()}</button>
             <div className="cd-home-welcome"><small>{greeting()}</small><strong>Welcome</strong></div>
             <button className="cd-home-bell" aria-label={`Open notifications, ${notifications.unread} unread`} onClick={() => setAccountSheet("notifications")}><HomeIcon name="bell"/>{notifications.unread > 0 && <span className="bn-badge">{notifications.unread > 99 ? "99+" : notifications.unread}</span>}</button>
           </> : <>
-            {(service || tab !== "home") && <button type="button" className="cd-page-back" aria-label="Go back" onClick={() => { if (!navigation.back()) go("home"); }}>‹</button>}
-            <h1>{service ? (service === "Data" ? "Buy Data" : service === "Airtime" ? "Buy Airtime" : service) : tab === "support" ? "Support" : tab === "rewards" ? "Refer & Earn" : tab === "wallet" ? (isLuno ? "Transactions" : "Wallet") : "Profile"}</h1>
+            {(subPage || tab !== "home") && <button type="button" className="cd-page-back" aria-label="Go back" onClick={() => { if (!navigation.back()) go("home"); }}>‹</button>}
+            <h1>{addMoneyOpen ? "Add Money" : service ? (service === "Data" ? "Buy Data" : service === "Airtime" ? "Buy Airtime" : service) : tab === "support" ? "Support" : tab === "rewards" ? "Refer & Earn" : tab === "wallet" ? (isLuno ? "Transactions" : "Wallet") : "Profile"}</h1>
           </>}
         </header>
 
         <main className="cd-content">
           {walletError && <section className="cd-card" role="alert"><h2>Could not load wallet</h2><p>{walletError}</p><button disabled={walletBusy} onClick={() => void refreshWallet(false)}>Retry Wallet</button></section>}
-          {service && <button type="button" className="cd-link" disabled={catalogLoading || sheetBusy || props.busy} onClick={() => setRefresh((value) => value + 1)}>Refresh plans and services</button>}
-          {catalogLoading && <p role="status" className="cd-muted">Loading your provider’s services…</p>}
-          {catalogError && <section className="cd-card" role="alert"><h2>Could not load services</h2><p>{catalogError}</p><button onClick={() => setRefresh((r) => r + 1)}>Retry</button></section>}
+          {service && !addMoneyOpen && <button type="button" className="cd-link" disabled={catalogLoading || sheetBusy || props.busy} onClick={() => setRefresh((value) => value + 1)}>Refresh plans and services</button>}
+          {catalogLoading && !addMoneyOpen && <p role="status" className="cd-muted">Loading your provider’s services…</p>}
+          {catalogError && !addMoneyOpen && <section className="cd-card" role="alert"><h2>Could not load services</h2><p>{catalogError}</p><button onClick={() => setRefresh((r) => r + 1)}>Retry</button></section>}
 
-          {service ? (
+          {addMoneyOpen ? addMoneyPage : service ? (
             <>
 
               <div className="cd-service-tabs" aria-label="Bill payment services">
@@ -1154,7 +1193,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
                 <>
                   <section className="cp-purchase">
                     <div className="cp-hero"><div><small>{props.businessName}</small><h2>{service === "Data" ? "Stay connected" : "A little top-up. All set."}</h2><p>{service === "Data" ? "Choose your network and the plan that fits." : "Recharge your number in a few simple steps."}</p></div><span aria-hidden="true"><AppIcon name={service === "Data" ? "data" : "airtime"}/></span></div>
-                    <div className="cp-phone cd-fields"><label>Recipient phone number<input type="tel" inputMode="tel" autoComplete="tel" placeholder="0801 234 5678" value={phone} onChange={e=>setPhone(e.target.value)}/></label></div>
+                    <RecipientPhoneField value={phone} onChange={setPhone}/>
                     <div className="cp-section"><h2>Select network</h2><div className="cp-networks">{networks.map(n=><button type="button" key={n} aria-pressed={network===n} onClick={()=>{setNetwork(n);setPlanId("");setDataType("all");}}><span className={`cp-network-mark cp-network-${n.toLowerCase()}`}>{n==="9mobile"?"T2":n}</span><strong>{n==="9mobile"?"T2 / 9mobile":n}</strong>{network===n&&<span className="cp-selection" aria-hidden="true">✓</span>}</button>)}</div></div>
                     {service === "Data" ? <>
                       <div className="cp-section"><h2>Plan type</h2><div className="cp-types"><button type="button" aria-pressed={dataType==="all"} onClick={()=>{setDataType("all");setPlanId("");}}>All plans</button>{types.map(t=><button type="button" key={t} aria-pressed={dataType===t} onClick={()=>{setDataType(t);setPlanId("");}}>{t}</button>)}</div></div>
@@ -1180,27 +1219,25 @@ export default function BrandSubCustomerDashboard(props: Props) {
                 unreadNotifications={notifications.unread}
                 businessName={props.businessName} customerName={customerName} logoUrl={props.logoUrl}
                 greeting={greeting()}
-                balance={walletBalance} hidden={hidden} fundingOpen={fundingOpen} busy={walletBusy || props.busy}
+                balance={walletBalance} hidden={hidden} busy={walletBusy || props.busy}
                 walletMessage={wallet && wallet.status !== "active" ? walletNotice : null}
                 serviceReady={name => catalogLoading || catalogError ? null : serviceEnabled(name)}
                 recent={history(true)}
-                onToggleBalance={() => setHidden(value => !value)} onToggleFunding={() => setFundingOpen(value => !value)}
+                onToggleBalance={() => setHidden(value => !value)} onAddMoney={openAddMoney}
                 onProfile={() => go("profile")} onNotifications={() => setAccountSheet("notifications")} onHistory={() => go("wallet")}
                 onService={(name, selectedNetwork) => { open(name); if (selectedNetwork) setNetwork(selectedNetwork); }}
-                funding={fundingOpen ? <BankFunding key={props.businessId} businessId={props.businessId} businessName={props.businessName} busy={props.busy || walletBusy} loadBankAccounts={props.loadBankAccounts} createBankAccount={props.createBankAccount} onRefreshBalance={() => void refreshWallet(false)}/> : null}
               />}
               {tab === "home" && !isKasuwa && (isLuno ? <LunoCustomerHome
                 unreadNotifications={notifications.unread}
                 businessName={props.businessName} customerName={customerName} logoUrl={props.logoUrl}
                 greeting={greeting()}
-                balance={walletBalance} hidden={hidden} fundingOpen={fundingOpen} busy={walletBusy || props.busy}
+                balance={walletBalance} hidden={hidden} busy={walletBusy || props.busy}
                 walletMessage={wallet && wallet.status !== "active" ? walletNotice : null}
                 serviceReady={name => catalogLoading || catalogError ? null : serviceEnabled(name)}
                 recent={history(true)}
-                onToggleBalance={() => setHidden(value => !value)} onToggleFunding={() => setFundingOpen(value => !value)}
+                onToggleBalance={() => setHidden(value => !value)} onAddMoney={openAddMoney}
                 onProfile={() => go("profile")} onNotifications={() => setAccountSheet("notifications")} onHistory={() => go("wallet")}
                 onService={(name, selectedNetwork) => { open(name); if (selectedNetwork) setNetwork(selectedNetwork); }}
-                funding={fundingOpen ? <BankFunding key={props.businessId} businessId={props.businessId} businessName={props.businessName} busy={props.busy || walletBusy} loadBankAccounts={props.loadBankAccounts} createBankAccount={props.createBankAccount} onRefreshBalance={() => void refreshWallet(false)}/> : null}
               /> : <>
                 {walletCard}
                 <section className="cd-announcement"><span aria-hidden="true"><AppIcon name="home"/></span><div><strong>{["Pay your bills from the comfort of your home", "Airtime and data from your provider", "Fund your wallet by bank transfer", "View your wallet activity in History"][bannerIndex]}</strong></div></section>
@@ -1280,7 +1317,7 @@ export default function BrandSubCustomerDashboard(props: Props) {
           ] : [
             {id:"home" as const,label:"Home"}, {id:"wallet" as const,label:"Wallet"},
             {id:"rewards" as const,label:"Rewards"}, {id:"profile" as const,label:"Profile"},
-          ]).map(t => <button key={t.id} type="button" aria-current={!service && tab === t.id ? "page" : undefined} onClick={() => go(t.id)}><span aria-hidden="true">{t.id === "support" ? <DetailIcon name="support"/> : isLuno && t.id === "wallet" ? <HomeIcon name="receipt"/> : <AppIcon name={t.id}/>}</span>{t.label}</button>)}
+          ]).map(t => <button key={t.id} type="button" aria-current={!subPage && tab === t.id ? "page" : undefined} onClick={() => go(t.id)}><span aria-hidden="true">{t.id === "support" ? <DetailIcon name="support"/> : isLuno && t.id === "wallet" ? <HomeIcon name="receipt"/> : <AppIcon name={t.id}/>}</span>{t.label}</button>)}
         </nav>
       </div>
     </div>

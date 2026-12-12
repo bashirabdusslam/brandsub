@@ -6,11 +6,11 @@
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view { --cd-muted:#5f6b7a; --cd-radius:20px; font-size:var(--fs-base); line-height:var(--lh-body); }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-mode="dark"] { --cd-muted:#aab6c5; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view :is(h1,h2,h3) { font-family:var(--font-sans)!important; letter-spacing:-.01em!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-header h1 { font-size:var(--fs-lg)!important; font-weight:700!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-header h1 { font-size:var(--ct-page-title-size)!important; font-weight:var(--ct-page-title-weight)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-section-title h2,
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-card > h2,
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history h2 { font-size:var(--fs-md)!important; font-weight:700!important; line-height:var(--lh-snug)!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-link { font-weight:600!important; font-size:var(--fs-sm)!important; min-height:44px; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history h2 { font-size:var(--ct-heading-size)!important; font-weight:var(--ct-heading-weight)!important; line-height:var(--lh-snug)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-link { font-weight:var(--ct-item-weight)!important; font-size:var(--ct-body-size)!important; min-height:44px; }
 
 /* Wallet card (BrandSub layout) */
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-wallet {
@@ -18,17 +18,17 @@ html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-wallet {
   background:radial-gradient(circle at 108% -12%,rgba(255,255,255,.16) 0 32%,transparent 33%),linear-gradient(140deg,var(--cd-brand),color-mix(in srgb,var(--cd-brand) 78%,#000))!important;
   box-shadow:0 12px 28px color-mix(in srgb,var(--cd-brand) 28%,transparent)!important;
 }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-wallet > .cd-between > span { font-size:var(--fs-sm)!important; font-weight:500!important; opacity:.92; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-wallet > strong { font-size:clamp(28px,8.6vw,36px)!important; font-weight:700!important; letter-spacing:-.02em!important; font-variant-numeric:tabular-nums; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-wallet-actions button { min-height:48px!important; border-radius:14px!important; font-size:var(--fs-base)!important; font-weight:600!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-wallet > .cd-between > span { font-size:var(--ct-wallet-label-size)!important; font-weight:var(--ct-wallet-label-weight)!important; opacity:.92; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-wallet > strong { font-size:var(--ct-balance-size)!important; font-weight:var(--ct-balance-weight)!important; letter-spacing:-.01em!important; font-variant-numeric:tabular-nums; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-wallet-actions button { min-height:48px!important; border-radius:14px!important; font-size:var(--ct-button-size)!important; font-weight:var(--ct-button-weight)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-wallet-actions button:first-child { background:#fff!important; color:#101828!important; border:0!important; }
 
 /* Quick action tiles */
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-services button { border-radius:18px!important; min-height:96px; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-services button strong { font-size:var(--fs-xs)!important; font-weight:600!important; line-height:1.25!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-services button strong { font-size:var(--ct-tile-size)!important; font-weight:var(--ct-tile-weight)!important; line-height:1.25!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-service-icon { border-radius:16px!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-announcement { border-radius:18px!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-announcement strong { font-size:var(--fs-sm)!important; font-weight:600!important; line-height:var(--lh-snug)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-announcement strong { font-size:var(--ct-body-size)!important; font-weight:var(--ct-body-weight)!important; line-height:var(--lh-snug)!important; }
 
 /* Transaction rows */
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-transaction-button { min-height:64px; gap:12px!important; padding:12px 0!important; }
@@ -37,9 +37,9 @@ html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-mode="dark"]
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-transaction-icon.cd-tx-funding,
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-transaction-icon.cd-tx-refund { background:#e3f8ec!important; color:#067647!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-transaction-icon svg { width:20px!important; height:20px!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-transaction-description strong { font-size:var(--fs-base)!important; font-weight:600!important; line-height:var(--lh-snug)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-transaction-description strong { font-size:var(--ct-body-size)!important; font-weight:var(--ct-item-weight)!important; line-height:var(--lh-snug)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-transaction-description small { font-size:var(--fs-2xs)!important; color:var(--cd-muted)!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-transaction-button > strong { font-size:var(--fs-base)!important; font-weight:700!important; font-variant-numeric:tabular-nums; white-space:nowrap; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-transaction-button > strong { font-size:var(--ct-body-size)!important; font-weight:var(--ct-amount-weight)!important; font-variant-numeric:tabular-nums; white-space:nowrap; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-transaction-button > strong.cd-credit { color:#067647!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-mode="dark"] .cd-transaction-button > strong.cd-credit { color:#4ade80!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-pagination button { min-height:44px; border-radius:12px; }
@@ -47,50 +47,50 @@ html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-pagination bu
 /* Purchase screen */
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-purchase { gap:22px; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-purchase .cp-section h2,
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-section-heading h2 { font-size:var(--fs-md)!important; font-weight:700!important; margin:0 0 12px!important; color:var(--cd-text)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-section-heading h2 { font-size:var(--ct-heading-size)!important; font-weight:var(--ct-heading-weight)!important; margin:0 0 12px!important; color:var(--cd-text)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-section-heading > span { font-size:var(--fs-2xs); color:var(--cd-muted); }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-hero h2 { font-size:var(--fs-xl)!important; font-weight:700!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-hero h2 { font-size:var(--fs-lg)!important; font-weight:var(--ct-heading-weight)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-hero p { font-size:var(--fs-sm)!important; color:var(--cd-muted)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-phone { border-radius:var(--cd-radius); }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-purchase label { font-size:var(--fs-sm)!important; font-weight:600!important; color:var(--cd-text)!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-purchase input { font-size:var(--fs-md)!important; font-weight:500!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-purchase label { font-size:var(--ct-body-size)!important; font-weight:var(--ct-item-weight)!important; color:var(--cd-text)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-purchase input { font-size:var(--fs-base)!important; font-weight:var(--ct-body-weight)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-networks button { min-height:84px; border-radius:18px; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-networks strong { font-size:var(--fs-2xs)!important; font-weight:600!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-networks strong { font-size:var(--ct-caption-size)!important; font-weight:var(--ct-item-weight)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-types button,
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-amounts button { border-radius:999px!important; font-size:var(--fs-xs)!important; font-weight:600!important; padding:10px 16px!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-amounts button { border-radius:999px!important; font-size:var(--fs-xs)!important; font-weight:var(--ct-item-weight)!important; padding:10px 16px!important; }
 
 /* Data plan cards: big size, small type tag, validity, price in brand colour. */
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-plans { gap:10px; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-plans button { min-height:128px!important; gap:4px!important; padding:14px 12px!important; border-radius:18px!important; box-shadow:0 1px 2px rgba(16,24,40,.04); }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-plans button[aria-pressed="true"] { padding:13px 11px!important; box-shadow:0 6px 16px color-mix(in srgb,var(--cd-brand) 18%,transparent); }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-plans strong { font-size:var(--fs-lg)!important; font-weight:700!important; line-height:1.15!important; letter-spacing:-.01em; text-transform:none!important; padding-right:16px; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-plans strong { font-size:var(--fs-md)!important; font-weight:var(--ct-item-weight)!important; line-height:1.15!important; letter-spacing:-.01em; text-transform:none!important; padding-right:16px; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-plans small { order:-1; align-self:flex-start; padding:2px 8px; border-radius:999px; background:var(--cd-field); color:var(--cd-muted)!important; font-size:11px!important; font-weight:600!important; line-height:1.5; text-transform:uppercase; letter-spacing:.03em; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-plans span:not(.cp-selection) { font-size:var(--fs-2xs)!important; color:var(--cd-muted)!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-plans b { font-size:var(--fs-base)!important; font-weight:700!important; color:var(--cd-brand); }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-plans b { font-size:var(--ct-body-size)!important; font-weight:var(--ct-amount-weight)!important; color:var(--cd-brand); }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-mode="dark"] .cp-plans b { color:color-mix(in srgb,var(--cd-brand) 40%,#fff); }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-plans .cp-selection { top:10px; right:10px; width:20px; height:20px; font-size:12px; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-pay-bar { border-radius:20px; box-shadow:0 10px 30px rgba(16,24,40,.14); }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-pay-bar > div > small { font-size:var(--fs-2xs)!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-pay-bar > div > strong { font-size:var(--fs-lg)!important; font-weight:700!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-pay-button { border-radius:14px!important; font-size:var(--fs-base)!important; font-weight:600!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-pay-bar > div > strong { font-size:var(--fs-md)!important; font-weight:var(--ct-amount-weight)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-pay-button { border-radius:14px!important; font-size:var(--ct-button-size)!important; font-weight:var(--ct-button-weight)!important; }
 
 /* Confirmation sheet and receipt */
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-purchase-dialog .cd-sheet-heading h2 { font-size:var(--fs-md)!important; font-weight:700!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-purchase-dialog .cd-sheet-heading h2 { font-size:var(--ct-heading-size)!important; font-weight:var(--ct-heading-weight)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-receipt { border-radius:22px; padding:20px 18px; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-receipt-brand strong { font-size:var(--fs-sm); font-weight:600; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-result-icon { margin:18px 0 10px; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-receipt h3 { font-size:var(--fs-lg)!important; font-weight:700!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-receipt h3 { font-size:var(--ct-page-title-size)!important; font-weight:var(--ct-heading-weight)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-result-help { font-size:var(--fs-xs)!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-receipt-amount { font-size:var(--fs-2xl)!important; font-weight:700!important; margin:14px 0 10px!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-receipt-amount { font-size:var(--fs-2xl)!important; font-weight:var(--ct-balance-weight)!important; margin:14px 0 10px!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-receipt-details > div { font-size:var(--fs-xs)!important; padding:11px 0!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-receipt-details dd { font-weight:600!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-receipt-details dd { font-weight:var(--ct-item-weight)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-reference dd { font-size:11px!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-review-intro h3 { font-size:var(--fs-lg)!important; font-weight:700!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-review-intro > strong { font-size:var(--fs-2xl)!important; font-weight:700!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-review-intro h3 { font-size:var(--ct-page-title-size)!important; font-weight:var(--ct-heading-weight)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-review-intro > strong { font-size:var(--fs-2xl)!important; font-weight:var(--ct-strong-weight)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-notice { font-size:var(--fs-xs)!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-pin-step h3 { font-size:var(--fs-lg)!important; font-weight:700!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-keypad button { min-height:56px!important; font-size:22px!important; font-weight:600; border-radius:16px!important; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-confirmation .cd-primary { border-radius:14px!important; font-size:var(--fs-base)!important; font-weight:600!important; min-height:52px!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-pin-step h3 { font-size:var(--ct-page-title-size)!important; font-weight:var(--ct-heading-weight)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-keypad button { min-height:56px!important; font-size:22px!important; font-weight:var(--ct-item-weight); border-radius:16px!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-confirmation .cd-primary { border-radius:14px!important; font-size:var(--ct-button-size)!important; font-weight:var(--ct-button-weight)!important; min-height:52px!important; }
 
 /* Purchase history cards */
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history { border-radius:var(--cd-radius)!important; }
@@ -100,12 +100,43 @@ html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history-icon 
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history-icon-airtime { background:#e8f1ff!important; color:#1d4ed8!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-mode="dark"] .cp-history-icon { background:#243044!important; color:#e6ecf5!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history-description { min-width:0; flex:1; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history-description strong { display:block; font-size:var(--fs-base)!important; font-weight:600!important; line-height:var(--lh-snug)!important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history-description strong { display:block; font-size:var(--ct-body-size)!important; font-weight:var(--ct-item-weight)!important; line-height:var(--lh-snug)!important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history-description small { font-size:var(--fs-2xs)!important; color:var(--cd-muted)!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history-value { display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex-shrink:0; }
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history-value > strong { font-size:var(--fs-base)!important; font-weight:700!important; font-variant-numeric:tabular-nums; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-history-value > strong { font-size:var(--ct-body-size)!important; font-weight:var(--ct-amount-weight)!important; font-variant-numeric:tabular-nums; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-status { white-space:nowrap; font-size:11px!important; padding:3px 9px!important; }
 html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-pagination button { min-height:44px; border-radius:12px; }
 
 /* Bottom navigation labels */
-html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-bottom button { font-size:12px!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-bottom button { font-size:var(--ct-nav-size)!important; font-weight:var(--ct-nav-weight)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-bottom button[aria-current="page"] { font-weight:var(--ct-nav-active-weight)!important; }
+
+/* Customer type roles (tokens in typography.css). Applies to every theme; theme files only add colour.
+ * Headings default to medium so nothing renders browser-bold. */
+:where(.cd-root, .cp-root) :where(h1, h2, h3, h4, h5, h6) { font-weight:var(--ct-heading-weight); }
+:where(.cd-root, .cp-root) :where(strong, b, th, dt) { font-weight:var(--ct-item-weight); }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-card :is(h2,h3) { font-size:var(--ct-heading-size)!important; font-weight:var(--ct-heading-weight)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-card p, html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-muted { font-size:var(--ct-body-size); }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-primary { font-size:var(--ct-button-size)!important; font-weight:var(--ct-button-weight)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-details dt { font-size:var(--ct-caption-size)!important; font-weight:var(--ct-body-weight)!important; color:var(--cd-muted)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-details dd { font-size:var(--ct-body-size)!important; font-weight:var(--ct-item-weight)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-account-row strong { font-size:var(--ct-body-size)!important; font-weight:var(--ct-item-weight)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-account-row small { font-size:var(--ct-caption-size)!important; font-weight:var(--ct-body-weight)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-profile-identity h2 { font-size:var(--ct-page-title-size)!important; font-weight:var(--ct-heading-weight)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-home-welcome small { font-size:var(--ct-greeting-size)!important; font-weight:var(--ct-greeting-weight)!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-home-welcome strong { font-size:var(--ct-name-size)!important; font-weight:var(--ct-name-weight)!important; }
+
+/* Recipient phone field with contacts button (all themes) */
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-phone > label { display:block; margin:0 0 8px; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-phone-row { display:flex; align-items:stretch; gap:8px; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-phone-row input { flex:1 1 auto; min-width:0; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-contact-button { flex:0 0 54px; width:54px; min-height:54px; display:grid; place-items:center; padding:0; border:1px solid var(--cd-line); border-radius:12px; background:var(--cd-field); color:var(--cd-brand); cursor:pointer; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-mode="dark"] .cp-contact-button { color:color-mix(in srgb,var(--cd-brand) 45%,#fff); }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cp-contact-button svg { width:22px; height:22px; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view[data-app-theme="lunosub"] .cp-contact-button { color:var(--ls-text, var(--cd-text)); }
+
+/* Add Money page */
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-add-money { display:grid; gap:12px; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-add-money-hint { margin:0 4px; font-size:var(--ct-caption-size)!important; line-height:1.5; color:var(--cd-muted)!important; text-align:center; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-add-money .cd-card > h2 { margin:0!important; }
+html body .cd-root.cd-root.cd-reference-view.cd-reference-view .cd-add-money .cd-card > h2 + p { margin:-6px 0 4px!important; color:var(--cd-muted)!important; font-size:var(--ct-body-size)!important; }
