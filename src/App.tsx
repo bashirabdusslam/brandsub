@@ -221,7 +221,7 @@ function BrandSubOwnerApp() {
       setError(
         err instanceof Error
           ? err.message
-          : "An samu matsala. Sake gwadawa."
+          : "Something went wrong. Please try again."
       );
     } finally {
       setLoading(false);
