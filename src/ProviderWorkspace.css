@@ -1,4 +1,4 @@
-.bo-layout.bo-simple-workspace{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.55}
+.bo-layout.bo-simple-workspace{font-family:var(--font-sans);font-size:15px;line-height:1.55}
 .bo-simple-workspace :is(button,input,select,textarea){font-family:inherit}.bo-simple-workspace .bo-header h1{font-size:clamp(24px,3vw,32px);line-height:1.2;letter-spacing:-.5px}.bo-simple-workspace .bo-header p{font-size:15px;max-width:640px}
 .bo-simple-workspace .bo-sidebar{overflow-y:auto}.bo-simple-workspace .bo-workspace-nav{display:grid;gap:8px;margin:18px 0 24px}.bo-simple-workspace .bo-nav-group{margin:0;border-bottom:1px solid #ffffff15;padding-bottom:8px}
 .bo-simple-workspace .bo-group-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#d9e4f4;font:inherit;font-size:13px;font-weight:650;text-align:left;cursor:pointer}.bo-simple-workspace .bo-group-toggle:hover{background:#ffffff0b}

@@ -512,7 +512,7 @@
   overflow: hidden;
 }
 /* Responsive business workspace */
-.bo-layout{--bo-accent:#2563eb;--bo-ink:#17253c;--bo-muted:#7a879a;--bo-border:#e6ebf2;min-height:100dvh;background:#f5f7fb;color:var(--bo-ink);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5;display:block;}
+.bo-layout{--bo-accent:#2563eb;--bo-ink:#17253c;--bo-muted:#7a879a;--bo-border:#e6ebf2;min-height:100dvh;background:#f5f7fb;color:var(--bo-ink);font-family:var(--font-sans);line-height:1.5;display:block;}
 .bo-layout,.bo-layout *{box-sizing:border-box;}
 .bo-layout button,.bo-layout input,.bo-layout select,.bo-layout textarea{font:inherit;}
 .bo-layout button,.bo-layout a{touch-action:manipulation;}

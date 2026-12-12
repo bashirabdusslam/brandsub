@@ -1,0 +1,50 @@
+/*
+ * BrandSub typography.
+ * One lightweight self-hosted font (Outfit, variable 100–900, Latin subset, ~29 KB woff2,
+ * SIL Open Font License) with a full system fallback so text renders instantly on slow
+ * connections (font-display: swap). Glyphs the subset lacks, such as ₦, fall back to the
+ * phone's system font automatically.
+ */
+@font-face {
+  font-family: BrandSubOutfit;
+  src: url("./assets/fonts/outfit-var-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --font-sans: BrandSubOutfit, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Roboto Mono", Menlo, monospace;
+  /* Type scale (mobile first). Body never drops below 15px; small text never below 12px. */
+  --fs-2xs: 12px;
+  --fs-xs: 13px;
+  --fs-sm: 14px;
+  --fs-base: 15px;
+  --fs-md: 17px;
+  --fs-lg: 20px;
+  --fs-xl: 24px;
+  --fs-2xl: 30px;
+  --fs-display: 34px;
+  --lh-tight: 1.2;
+  --lh-snug: 1.35;
+  --lh-body: 1.55;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+}
+h1, h2, h3, h4 { line-height: var(--lh-tight); letter-spacing: -0.01em; text-wrap: balance; }
+p { text-wrap: pretty; }
