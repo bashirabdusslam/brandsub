@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { supabase } from "./lib/supabase";
-import BusinessOwnerDashboard from "./BusinessOwnerDashboard";
+import BusinessOwnerDashboard from "./admin-koli/ProviderAdmin";
 import ProviderApplicationWizard, {
   onboardingError,
 } from "./ProviderApplicationWizard";
@@ -159,6 +159,7 @@ export default function BusinessPortal({
       <BusinessOwnerDashboard
         key={opened}
         businessId={opened}
+        email={email}
         onBack={back}
         onLogout={onLogout}
       />
