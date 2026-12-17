@@ -9,6 +9,7 @@ import type { Session } from "@supabase/supabase-js";
 
 import { supabase } from "./lib/supabase";
 import AdminDashboard from "./AdminDashboard";
+import SuperAdmin from "./admin-koli/super/SuperAdmin";
 import BusinessPortal from "./BusinessPortal";
 import "./App.css";
 import BrandSubCustomerPortal from "./BrandSubCustomerPortal";
@@ -293,10 +294,17 @@ function BrandSubOwnerApp() {
 
     if (adminStatus === "admin") {
       return (
-        <AdminDashboard
-          email={session.user.email ?? "Super Admin"}
-          onLogout={logout}
-        />
+        new URLSearchParams(window.location.search).has("classic-admin") ? (
+          <AdminDashboard
+            email={session.user.email ?? "Super Admin"}
+            onLogout={logout}
+          />
+        ) : (
+          <SuperAdmin
+            email={session.user.email ?? "Super Admin"}
+            onLogout={logout}
+          />
+        )
       );
     }
 
