@@ -1,7 +1,7 @@
 import type { AdminCtx } from "../ctx";
 import { Note, PageHeader } from "../ui";
 import { fmtDate, useRpc } from "../data";
-import BusinessPaystackSettings from "../../BusinessPaystackSettings";
+import GatewaySetup from "../parts/GatewaySetup";
 
 type St = { connected: boolean; mode?: string; verified_at?: string | null };
 export function useGateways(businessId: string) {
@@ -20,7 +20,7 @@ export default function PaymentGateway({ ctx }: { ctx: AdminCtx }) {
     {!g.loading && (g.active.length
       ? <Note tone="green" icon="shield"><b>Gateway active</b> — using your {g.active.map((x) => x.name).join(" and ")} keys{g.active[0].mode ? ` (${g.active[0].mode} mode)` : ""}. {g.active[0].verified_at ? `Verified ${fmtDate(g.active[0].verified_at)}.` : ""}</Note>
       : <Note tone="amber" icon="alert"><b>No gateway connected.</b> Customers cannot fund their wallets until you connect Paystack, Flutterwave or BillStack below.</Note>)}
-    <div className="ka-embed"><BusinessPaystackSettings businessId={ctx.businessId} /></div>
-    <Note icon="info">With your own gateway, customer top-ups are paid straight into your own account. Keep your secret keys private — BrandSub stores them encrypted.</Note>
+    <GatewaySetup businessId={ctx.businessId} />
+    <div style={{ marginTop: 16 }} /><Note icon="info">With your own gateway, customer top-ups are paid straight into your own account. Keep your secret keys private — BrandSub stores them encrypted.</Note>
   </>;
 }

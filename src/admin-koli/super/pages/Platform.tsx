@@ -112,7 +112,7 @@ export function Settings({ ctx, onLogout }: { ctx: SuperCtx; onLogout: () => voi
     <div className="ka-grid g2" style={{ alignItems: "start" }}>
       <Card>
         <div style={{ textAlign: "center", padding: "8px 0" }}>
-          <span className="ka-avatar" style={{ width: 76, height: 76, fontSize: 30, cursor: "default" }}>{(ctx.email[0] ?? "A").toUpperCase()}</span>
+          <span className="ka-avatar" style={{ width: 76, height: 76, fontSize: 26, cursor: "default" }}>{(ctx.email[0] ?? "A").toUpperCase()}</span>
           <h2 style={{ marginTop: 12, overflowWrap: "anywhere" }}>{ctx.email}</h2>
           <div style={{ marginTop: 10 }}><Pill tone="indigo">Super admin</Pill></div>
           <button type="button" className="ka-btn is-danger" style={{ marginTop: 16 }} onClick={onLogout}><Icon name="logout" />Log out</button>

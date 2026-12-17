@@ -5,7 +5,7 @@ import { Card, Empty, InfoRow, PageHeader, RefreshButton, Sheet, StatusPill, Tab
 import { kobo, naira, useRpc } from "../data";
 import type { Customer, CustomersResult, TxResult } from "../data";
 import { useOwnerIntent } from "../useOwnerIntent";
-import ProviderCustomerManagement from "../../ProviderCustomerManagement";
+import { PriceGroups } from "../parts/Manage";
 
 export default function Customers({ ctx }: { ctx: AdminCtx }) {
   const [tab, setTab] = useState<"list" | "groups">("list");
@@ -31,7 +31,7 @@ export default function Customers({ ctx }: { ctx: AdminCtx }) {
   return <>
     <PageHeader title="Customers" subtitle={`Manage your app users — ${all.length >= 50 ? "50+" : all.length} ${query ? "found" : "total"}`} actions={<RefreshButton busy={list.loading} onClick={list.reload} />} />
     <Tabs value={tab} onChange={setTab} options={[["list", "All customers", "users"], ["groups", "Price groups", "crown"]] as const} />
-    {tab === "groups" && <div className="ka-embed"><ProviderCustomerManagement businessId={ctx.businessId} onBusy={ctx.setBusy} view="tiers" /></div>}
+    {tab === "groups" && <PriceGroups businessId={ctx.businessId} onBusy={ctx.setBusy} onOpenView={(v) => v === "wallet" ? ctx.navigate("wallet") : v === "pending" ? ctx.navigate("errors") : setTab("list")} />}
     {tab === "list" && <>
       {act.message && <div className="ka-note n-green"><Icon name="check" /><div>{act.message}</div></div>}
       <form className="ka-toolbar" onSubmit={(e) => { e.preventDefault(); setOffset(0); setQuery(search.trim()); }}>

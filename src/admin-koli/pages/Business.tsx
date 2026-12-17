@@ -56,7 +56,7 @@ export default function Business({ ctx }: { ctx: AdminCtx }) {
         <StatusPill status={o.subscription_status} />
       </div>
       <div className="ka-progress"><i style={{ width: `${used}%` }} /></div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, color: "var(--ka-muted)" }}><span>{used}% of period used</span><span>{daysLeft} days left</span></div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--ka-muted)" }}><span>{used}% of period used</span><span>{daysLeft} days left</span></div>
     </Card>
 
     <Card title="Business information">

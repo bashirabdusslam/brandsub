@@ -47,6 +47,13 @@ const paths: Record<string, string> = {
   image: "M3 5h18v14H3V5Zm0 11 5-5 4 4 3-3 6 6M15.5 9.5h.01",
   lock: "M5 11h14v10H5V11Zm3 0V7a4 4 0 0 1 8 0v4",
   play: "M8 5v14l11-7L8 5Z",
+  more: "M12 6h.01M12 12h.01M12 18h.01",
+  upload: "M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3M16 8l-4-4-4 4M12 4v12",
+  trash: "M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6",
+  plus: "M12 5v14M5 12h14",
+  edit: "M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4",
+  users2: "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
 };
 export type IconName = keyof typeof paths;
 export function Icon({ name, className }: { name: string; className?: string }) {

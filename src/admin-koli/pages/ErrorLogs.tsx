@@ -4,7 +4,7 @@ import { Icon } from "../icons";
 import { Card, Empty, PageHeader, RefreshButton, StatusPill, Tabs } from "../ui";
 import { fmtDate, kobo, naira, supplierName, useRpc } from "../data";
 import type { Order, TxResult } from "../data";
-import ProviderCustomerManagement from "../../ProviderCustomerManagement";
+import { PendingSales } from "../parts/Manage";
 
 const FAILED = ["failed", "refunded", "review"];
 
@@ -25,7 +25,7 @@ export default function ErrorLogs({ ctx }: { ctx: AdminCtx }) {
   return <>
     <PageHeader title="Error Logs" subtitle="Exact failure reasons for sales that did not go through, and sales waiting for a result." actions={<RefreshButton busy={tx.loading} onClick={tx.reload} />} />
     <Tabs value={tab} onChange={setTab} options={[["pending", `Pending sales${ctx.pendingCount ? ` (${ctx.pendingCount >= 50 ? "50+" : ctx.pendingCount})` : ""}`, "clock"], ["errors", "Failed sales", "alert"]] as const} />
-    {tab === "pending" && <div className="ka-embed"><ProviderCustomerManagement businessId={ctx.businessId} onBusy={ctx.setBusy} view="pending" /></div>}
+    {tab === "pending" && <PendingSales businessId={ctx.businessId} onBusy={ctx.setBusy} onOpenView={(v) => ctx.navigate(v === "wallet" ? "wallet" : "customers")} />}
     {tab === "errors" && <>
       <div className="ka-toolbar">
         <label className="ka-search"><Icon name="search" /><input className="ka-input" placeholder="Search phone, reference or error…" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
@@ -48,7 +48,7 @@ export default function ErrorLogs({ ctx }: { ctx: AdminCtx }) {
             </tr>)}
           </tbody></table></div>
           <div className="ka-mcards">{rows.map((o) => <div key={o.service + o.id} style={{ padding: "14px 0", borderBottom: "1px solid #f1f5f9" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}><strong style={{ fontSize: 15 }}>{o.description}</strong><StatusPill status={o.status} /></div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}><strong style={{ fontSize: 14 }}>{o.description}</strong><StatusPill status={o.status} /></div>
             <div className="ka-sub" style={{ margin: "2px 0 6px" }}>{o.phone_number} · {supplierName(o.provider_code)} · {fmtDate(o.created_at, true)}</div>
             <div className="ka-fail">{reason(o)}</div>
           </div>)}</div>

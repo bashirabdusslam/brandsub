@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import type { AdminCtx } from "../ctx";
 import { Icon } from "../icons";
-import { Card, Chip, Empty, PageHeader, RefreshButton, Soon, StatusPill } from "../ui";
+import { Card, Chip, Empty, FormCard, PageHeader, RefreshButton, Soon, StatusPill } from "../ui";
 import { fmtDate, kobo, naira, opLabel, sourceLabel, useRpc } from "../data";
 import type { CustomersResult, TxResult } from "../data";
-import ProviderCustomerManagement from "../../ProviderCustomerManagement";
+import { FundCustomer } from "../parts/Manage";
 
 type Billstack = { configured: boolean; connected: boolean; verification_status: string };
 
@@ -41,10 +41,10 @@ export default function Wallet({ ctx }: { ctx: AdminCtx }) {
       </div>
     </section>}
 
-    {adding && <div ref={addRef} style={{ marginTop: 16 }} className="ka-embed">
-      <div className="ka-section-label"><span>Add money to a customer</span><button type="button" className="ka-link" onClick={() => setAdding(false)}>Close</button></div>
-      <ProviderCustomerManagement businessId={ctx.businessId} onBusy={ctx.setBusy} view="wallet" />
-    </div>}
+    {adding && <div ref={addRef} style={{ marginTop: 16 }}><FormCard icon="arrowDown" tone="green" title="Add money to a customer" subtitle="Search, enter the amount received, then review and confirm."
+      aside={<button type="button" className="ka-icon-btn" aria-label="Close" onClick={() => setAdding(false)}><Icon name="close" /></button>}>
+      <FundCustomer businessId={ctx.businessId} onBusy={ctx.setBusy} onOpenView={(v) => ctx.navigate(v === "pending" ? "errors" : "customers")} />
+    </FormCard></div>}
 
     <Card title="Transaction history" subtitle="Recent wallet transactions">
       {tx.error && <p className="ka-error">{tx.error}</p>}

@@ -39,7 +39,7 @@ export default function Providers({ ctx }: { ctx: SuperCtx }) {
           </tr>)}
         </tbody></table></div>
         <div className="ka-mcards">{rows.map((p) => <button type="button" className="ka-listrow sa-rowbtn" key={p.id} onClick={() => ctx.openProvider(p)}>
-          <span className="ka-avatar" style={{ width: 40, height: 40, fontSize: 15, cursor: "inherit" }}>{initials(p.business_name)}</span>
+          <span className="ka-avatar" style={{ width: 40, height: 40, fontSize: 14, cursor: "inherit" }}>{initials(p.business_name)}</span>
           <div><strong>{p.business_name}</strong><small>{p.owner_email}</small><small>{plainStatus(p).explain}</small></div>
           <PlainPill p={p} />
         </button>)}</div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "./icons";
 
@@ -24,16 +24,17 @@ export function LinkCard({ icon, tone = "indigo", title, detail, onClick }: { ic
   return <button type="button" className="ka-linkcard" onClick={onClick}><Chip icon={icon} tone={tone} /><div><strong>{title}</strong><small>{detail}</small></div><Icon name="chevR" className="ka-arrow" /></button>;
 }
 
-export function Pill({ tone = "slate", children }: { tone?: "green" | "red" | "amber" | "indigo" | "slate"; children: ReactNode }) {
+export type PillTone = "green" | "red" | "amber" | "indigo" | "blue" | "slate";
+export function Pill({ tone = "slate", children }: { tone?: PillTone; children: ReactNode }) {
   return <span className={`ka-pill p-${tone}`}>{children}</span>;
 }
 
-export function statusTone(status: string): "green" | "red" | "amber" | "indigo" | "slate" {
+export function statusTone(status: string): PillTone {
   const s = status.toLowerCase();
   if (["active", "successful", "success", "connected", "verified", "live", "enabled", "approved"].includes(s)) return "green";
   if (["blocked", "failed", "disabled", "rejected", "suspended", "expired", "inactive"].includes(s)) return "red";
   if (["pending", "processing", "queued", "review", "created", "not tested", "expiring"].includes(s)) return "amber";
-  if (["refunded"].includes(s)) return "indigo";
+  if (["refunded", "info", "manual"].includes(s)) return "blue";
   return "slate";
 }
 
@@ -71,7 +72,7 @@ export function Switch({ on, onChange, disabled, label }: { on: boolean; onChang
 }
 
 export function RefreshButton({ onClick, busy }: { onClick: () => void; busy?: boolean }) {
-  return <button type="button" className="ka-btn" disabled={busy} onClick={onClick}><Icon name="refresh" />{busy ? "Refreshing…" : "Refresh"}</button>;
+  return <button type="button" className="ka-btn ka-refresh" disabled={busy} aria-label={busy ? "Refreshing" : "Refresh"} onClick={onClick}><Icon name="refresh" /><span className="ka-btn-label">{busy ? "Refreshing…" : "Refresh"}</span></button>;
 }
 
 export function Sheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
@@ -97,4 +98,59 @@ export function Card({ title, subtitle, action, children, className }: { title?:
 export function initials(name: string | null | undefined) {
   const t = (name ?? "").trim();
   return (t ? t.charAt(0) : "B").toUpperCase();
+}
+
+/** Titled form/settings card: tinted icon chip, title, optional subtitle and right-side slot. */
+export function FormCard({ icon, tone = "indigo", title, subtitle, aside, children, className, id }: { icon?: string; tone?: Tone; title: ReactNode; subtitle?: ReactNode; aside?: ReactNode; children?: ReactNode; className?: string; id?: string }) {
+  return <section id={id} className={`ka-card ka-fcard${className ? " " + className : ""}`}>
+    <div className="ka-fcard-head">{icon && <Chip icon={icon} tone={tone} />}<div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{aside && <div className="ka-fcard-aside">{aside}</div>}</div>
+    {children}
+  </section>;
+}
+
+/** Label above the control, optional hint below. */
+export function Field({ label, hint, children, counter, group }: { label: ReactNode; hint?: ReactNode; children: ReactNode; counter?: ReactNode; group?: boolean }) {
+  const inner = <><span className="ka-field-label">{label}{counter != null && <em className="ka-counter">{counter}</em>}</span>{children}{hint && <small>{hint}</small>}</>;
+  return group ? <div className="ka-field" role="group">{inner}</div> : <label className="ka-field">{inner}</label>;
+}
+
+/** Password/secret input with a show/hide toggle. */
+export function SecretInput({ value, onChange, placeholder, disabled, label, autoComplete = "off" }: { value: string; onChange: (v: string) => void; placeholder?: string; disabled?: boolean; label: string; autoComplete?: string }) {
+  const [show, setShow] = useState(false);
+  return <div className="ka-secret"><input className="ka-input" type={show ? "text" : "password"} aria-label={label} value={value} placeholder={placeholder} disabled={disabled} autoComplete={autoComplete} spellCheck={false} onChange={(e) => onChange(e.target.value)} />
+    <button type="button" className="ka-secret-eye" aria-label={show ? `Hide ${label}` : `Show ${label}`} onClick={() => setShow((v) => !v)}><Icon name={show ? "eyeOff" : "eye"} /></button></div>;
+}
+
+/** Sticky bottom action bar for long forms (primary action on the right). */
+export function SaveBar({ children, note }: { children: ReactNode; note?: ReactNode }) {
+  return <div className="ka-savebar">{note && <span className="ka-savebar-note">{note}</span>}<div className="ka-savebar-actions">{children}</div></div>;
+}
+
+/** Overflow menu for secondary row actions. */
+export function MoreMenu({ label, items }: { label: string; items: { text: string; icon?: string; danger?: boolean; disabled?: boolean; onClick: () => void }[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return <div className="ka-more" ref={ref}>
+    <button type="button" className="ka-icon-btn" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}><Icon name="more" /></button>
+    {open && <div className="ka-more-list" role="menu">{items.map((it) => <button key={it.text} type="button" role="menuitem" disabled={it.disabled} className={it.danger ? "is-danger" : ""} onClick={() => { setOpen(false); it.onClick(); }}>{it.icon && <Icon name={it.icon} />}{it.text}</button>)}</div>}
+  </div>;
+}
+
+/** Inline success / error banners. */
+export function Alerts({ error, message }: { error?: string; message?: string }) {
+  return <>{error && <div className="ka-note n-red" role="alert"><Icon name="alert" /><div>{error}</div></div>}{message && <div className="ka-note n-green" role="status"><Icon name="check" /><div>{message}</div></div>}</>;
+}
+
+/** Big selectable option card (audience, provider, outcome). */
+export function OptionCards<T extends string>({ value, options, onChange, disabled, label }: { value: T; options: readonly { id: T; title: string; text?: string; icon?: string; disabled?: boolean }[]; onChange: (v: T) => void; disabled?: boolean; label: string }) {
+  return <div className="ka-opts" role="radiogroup" aria-label={label}>{options.map((o) => <button key={o.id} type="button" role="radio" aria-checked={value === o.id} disabled={disabled || o.disabled} className={value === o.id ? "is-on" : ""} onClick={() => onChange(o.id)}>
+    {o.icon && <Chip icon={o.icon} tone={value === o.id ? "indigo" : "slate"} />}<div><strong>{o.title}</strong>{o.text && <small>{o.text}</small>}</div><span className="ka-radio" aria-hidden="true" />
+  </button>)}</div>;
 }

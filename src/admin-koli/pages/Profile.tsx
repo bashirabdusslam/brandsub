@@ -4,7 +4,7 @@ import type { AdminCtx } from "../ctx";
 import { Icon } from "../icons";
 import { Card, InfoRow, PageHeader, Pill, StatusPill, initials } from "../ui";
 import { errText, fmtDate } from "../data";
-import ProviderCustomerManagement from "../../ProviderCustomerManagement";
+import { ActivityLog } from "../parts/Manage";
 
 export default function Profile({ ctx }: { ctx: AdminCtx }) {
   const o = ctx.overview!;
@@ -26,7 +26,7 @@ export default function Profile({ ctx }: { ctx: AdminCtx }) {
     <div className="ka-grid g2" style={{ alignItems: "start" }}>
       <Card>
         <div style={{ textAlign: "center", padding: "8px 0" }}>
-          <span className="ka-avatar" style={{ width: 76, height: 76, fontSize: 30, cursor: "default" }}>{initials(name)}</span>
+          <span className="ka-avatar" style={{ width: 76, height: 76, fontSize: 26, cursor: "default" }}>{initials(name)}</span>
           <h2 style={{ marginTop: 12 }}>{name}</h2>
           <p className="ka-sub">{ctx.email}</p>
           <div style={{ marginTop: 10 }}><Pill tone="indigo">Business owner</Pill></div>
@@ -54,6 +54,6 @@ export default function Profile({ ctx }: { ctx: AdminCtx }) {
       </Card>
     </div>
     <div className="ka-section-label"><span>Activity log</span><button type="button" className="ka-link" onClick={() => setLog((v) => !v)}>{log ? "Hide" : "Show"}</button></div>
-    {log ? <div className="ka-embed"><ProviderCustomerManagement businessId={ctx.businessId} onBusy={ctx.setBusy} view="audit" /></div> : <p className="ka-sub">Changes made in your account: wallet credits, blocks, price groups and sale results.</p>}
+    {log ? <ActivityLog businessId={ctx.businessId} /> : <p className="ka-sub">Changes made in your account: wallet credits, blocks, price groups and sale results.</p>}
   </>;
 }

@@ -2,13 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import type { AdminCtx } from "../ctx";
 import { Icon } from "../icons";
-import { Card, Chip, Empty, Note, PageHeader, Pill, Segmented, Soon, StatusPill, Tabs } from "../ui";
+import { Card, Empty, FormCard, Note, PageHeader, Pill, Segmented, Soon, Tabs } from "../ui";
 import { errText, fmtDate, nairaNum, networkName, supplierName, useRpc } from "../data";
 import type { Connection, Plan, Route } from "../data";
-import BusinessProviders from "../../BusinessProviders";
-import BusinessDataPlans from "../../BusinessDataPlans";
-import ProviderAirtimeSettings from "../../ProviderAirtimeSettings";
-import ProviderDataReadiness from "../../ProviderDataReadiness";
+import { MkkConnect, RoutesCard, TokenCredential } from "../parts/Supplier";
+import PlanManager from "../parts/PlanManager";
+import { AirtimeCard, DataPurchasesCard, DataSetupCard } from "../parts/SalesSettings";
 
 type Top = "overview" | "sim" | "mkkdata" | "smeplug";
 type Sub = "connection" | "pricing" | "fees";
@@ -69,26 +68,17 @@ export default function Vtu({ ctx }: { ctx: AdminCtx }) {
       <Tabs value={sub} onChange={setSub} options={[["connection", "API Connection", "key"], ["pricing", "Plan Pricing", "wallet"], ["fees", "Fees & Limits", "receipt"]] as const} />
       {sub === "connection" && <>
         <Note icon="info"><b>How {s.short} works:</b> {s.note}</Note>
-        <Card>
-          <div className="ka-listrow" style={{ border: 0, padding: 0 }}>
-            <Chip icon="plug" tone={connected(s.code) ? "green" : "slate"} />
-            <div><strong>{connected(s.code) ? `${s.short} connected` : c?.has_credentials ? `${s.short} saved, not verified` : `${s.short} not connected`}</strong>
-              <small>{c?.last_tested_at ? `Last tested ${fmtDate(c.last_tested_at, true)}` : "Save your API key below, then run the connection test."}</small></div>
-            <StatusPill status={connected(s.code) ? "active" : c?.connection_status === "failed" ? "failed" : "inactive"} label={connected(s.code) ? "Active" : c?.connection_status === "failed" ? "Failed" : "Inactive"} />
-          </div>
-        </Card>
-        <div className="ka-section-label">Credentials and service routes</div>
-        <div className="ka-embed"><BusinessProviders businessId={ctx.businessId} /></div>
+        {s.code === "mkkdata" ? <MkkConnect businessId={ctx.businessId} lastTested={c?.last_tested_at ? fmtDate(c.last_tested_at, true) : null} onChanged={() => { conns.reload(); routes.reload(); }} /> : <TokenCredential businessId={ctx.businessId} lastTested={c?.last_tested_at ? fmtDate(c.last_tested_at, true) : null} provider="smeplug" name="SMEPlug" onChanged={() => { conns.reload(); routes.reload(); }} />}
+        <div style={{ marginTop: 16 }}><RoutesCard businessId={ctx.businessId} onChanged={routes.reload} /></div>
       </>}
       {sub === "pricing" && <PlanPricing businessId={ctx.businessId} supplier={s.code} />}
       {sub === "fees" && <>
-        <Card title="Platform fees" subtitle="Per-transaction fees charged by BrandSub">
-          <Empty icon="receipt" title="No per-sale platform fee" text="Fee settings will appear here when BrandSub adds them." />
-        </Card>
-        <div className="ka-section-label">Data sales switch</div>
-        <div className="ka-embed"><ProviderDataReadiness businessId={ctx.businessId} /></div>
-        <div className="ka-section-label">Airtime limits</div>
-        <div className="ka-embed"><ProviderAirtimeSettings businessId={ctx.businessId} /></div>
+        <FormCard icon="receipt" tone="slate" title="Platform fees" subtitle="Per-transaction fees charged by BrandSub" aside={<Pill tone="green">No fee</Pill>}>
+          <p className="ka-sub" style={{ margin: 0 }}>BrandSub does not charge a per-sale fee right now. Fee settings will appear here if that changes.</p>
+        </FormCard>
+        <DataPurchasesCard businessId={ctx.businessId} />
+        <DataSetupCard businessId={ctx.businessId} />
+        <AirtimeCard businessId={ctx.businessId} />
       </>}
     </>; })()}
   </>;
@@ -131,7 +121,7 @@ function PlanPricing({ businessId, supplier }: { businessId: string; supplier: s
       <Segmented label="Pricing view" value={mode} onChange={setMode} options={[["data", "Data plans"], ["manage", "Add & confirm plans"]] as const} />
       {mode === "data" && <label className="ka-search"><Icon name="search" /><input className="ka-input" placeholder="Search plans…" value={search} onChange={(e) => setSearch(e.target.value)} /></label>}
     </div>
-    {mode === "manage" && <div className="ka-embed"><BusinessDataPlans businessId={businessId} /></div>}
+    {mode === "manage" && <PlanManager businessId={businessId} supplier={supplier as "mkkdata" | "smeplug"} />}
     {mode === "data" && <>
       <Note tone="amber">Cost is your supplier's price. Your profit = selling price − cost. Hidden plans are not shown to customers.</Note>
       {err && <div className="ka-note n-red" role="alert"><Icon name="alert" /><div>{err}</div></div>}
@@ -139,7 +129,7 @@ function PlanPricing({ businessId, supplier }: { businessId: string; supplier: s
       {plans.error && <p className="ka-error">{plans.error}</p>}
       {plans.loading && <p className="ka-loading">Loading plans…</p>}
       {!plans.loading && groups.length === 0 && <Card><Empty icon="signal" title="No plans found" text={search ? "Try another search." : `Add ${supplierName(supplier)} plans in "Add & confirm plans".`} /></Card>}
-      {groups.map((g) => { const hidden = g.rows.filter((p) => !p.is_enabled).length; return <Card key={g.n} title={<>{networkName(g.n)} <span className="ka-sub" style={{ fontSize: 14, fontWeight: 600 }}>· {g.rows.length} plans</span></>} action={hidden ? <Pill>{hidden} hidden</Pill> : undefined}>
+      {groups.map((g) => { const hidden = g.rows.filter((p) => !p.is_enabled).length; return <Card key={g.n} title={<span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}><span className={`ka-net n-${g.n}`}>{networkName(g.n)}</span><span className="ka-sub" style={{ fontSize: 13, fontWeight: 500, margin: 0 }}>{g.rows.length} plans</span></span>} action={hidden ? <Pill>{hidden} hidden</Pill> : undefined}>
         <div className="ka-mcards">{g.rows.map((p) => { const d = draft[p.id]; const sell = Number(d ?? p.selling_price ?? 0); const cost = Number(p.provider_price ?? 0); const profit = sell - cost; const dirty = d !== undefined && Number(d) !== Number(p.selling_price);
           return <div key={p.id} className={`ka-prow${p.is_enabled ? "" : " is-hidden"}`}>
             <div className="ka-prow-top"><div><strong>{p.plan_name}</strong><small>{[p.plan_type, p.validity].filter(Boolean).join(" · ")}</small></div>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { AdminCtx } from "../ctx";
 import { Card, Empty, PageHeader, Segmented, Soon } from "../ui";
-import ProviderNotifications from "../../ProviderNotifications";
+import MessageSender from "../parts/MessageSender";
 
 export default function Notifications({ ctx }: { ctx: AdminCtx }) {
   const [tab, setTab] = useState<"inbox" | "send">("send");
@@ -14,6 +14,6 @@ export default function Notifications({ ctx }: { ctx: AdminCtx }) {
       </button>}
       <Empty icon="bell" tone="indigo" title="All caught up!" text="Messages from BrandSub will arrive here."><div style={{ marginTop: 10 }}><Soon>Platform inbox coming soon</Soon></div></Empty>
     </Card>}
-    {tab === "send" && <div className="ka-embed"><ProviderNotifications businessId={ctx.businessId} /></div>}
+    {tab === "send" && <MessageSender businessId={ctx.businessId} />}
   </>;
 }

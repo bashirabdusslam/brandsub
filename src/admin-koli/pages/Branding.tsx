@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import type { AdminCtx, Branding } from "../ctx";
 import { Icon } from "../icons";
-import { Card, Chip, Empty, PageHeader, Soon, Switch } from "../ui";
+import { Alerts, Card, Chip, Field, FormCard, PageHeader, SaveBar, Soon, Switch } from "../ui";
 import { errText, useRpc } from "../data";
 import type { Service } from "../data";
-import BusinessLogoUpload from "../../BusinessLogoUpload";
-import ProviderAppThemeSettings from "../../ProviderAppThemeSettings";
-import ProviderContactSettings from "../../ProviderContactSettings";
+import LogoCard from "../parts/LogoCard";
+import ThemeCard from "../parts/ThemeCard";
+import ContactCard from "../parts/ContactCard";
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const SERVICES: { code: string; name: string; text: string; icon: string }[] = [
@@ -30,6 +30,7 @@ export default function BrandingPage({ ctx }: { ctx: AdminCtx }) {
   useEffect(() => { if (Array.isArray(services.data)) setSvc(Object.fromEntries(services.data.map((s) => [s.service_code, s.is_enabled]))); }, [services.data]);
 
   function set<K extends keyof Branding>(k: K, v: string) { setForm((f) => f ? { ...f, [k]: v } : f); setMsg(""); }
+  const dirty = !!form && !!ctx.branding && (["display_name", "tagline", "primary_color", "secondary_color"] as const).some((k) => form[k] !== ctx.branding![k]);
   async function save() {
     if (!form || saving) return;
     setErr(""); setMsg("");
@@ -57,53 +58,50 @@ export default function BrandingPage({ ctx }: { ctx: AdminCtx }) {
   }
   const color = (k: "primary_color" | "secondary_color", label: string) => {
     const v = form?.[k] ?? "";
-    return <label className="ka-field" style={{ marginBottom: 0 }}><span>{label}</span>
-      <div className="ka-color"><input type="color" aria-label={`${label} picker`} value={HEX.test(v) ? v : "#4248ED"} onChange={(e) => set(k, e.target.value.toUpperCase())} /><input className="ka-input ka-mono" value={v} maxLength={7} onChange={(e) => set(k, e.target.value)} /></div>
+    return <Field label={label}>
+      <div className="ka-color"><input type="color" aria-label={`${label} picker`} value={HEX.test(v) ? v : "#4248ED"} onChange={(e) => set(k, e.target.value.toUpperCase())} /><input className="ka-input ka-mono" aria-label={`${label} HEX code`} value={v} maxLength={7} onChange={(e) => set(k, e.target.value)} /></div>
       <div className="ka-swatch" style={{ background: HEX.test(v) ? v : "#e2e8f0" }} />
-    </label>;
+    </Field>;
   };
+  const saveBtn = <button type="button" className="ka-btn is-primary" disabled={!form || saving} onClick={() => void save()}><Icon name="check" />{saving ? "Saving…" : "Save changes"}</button>;
 
   return <>
-    <PageHeader title="Branding" subtitle="Customize how your app looks to customers"
-      actions={<button type="button" className="ka-btn is-primary" disabled={!form || saving} onClick={() => void save()}><Icon name="check" />{saving ? "Saving…" : "Save Changes"}</button>} />
-    {err && <div className="ka-note n-red" role="alert"><Icon name="alert" /><div>{err}</div></div>}
-    {msg && <div className="ka-note n-green" role="status"><Icon name="check" /><div>{msg}</div></div>}
+    <PageHeader title="Branding" subtitle="Customize how your app looks to customers" actions={<span className="ka-hide-m">{saveBtn}</span>} />
+    <Alerts error={err} message={msg} />
     {!form && <p className="ka-loading">Loading branding…</p>}
     {form && <>
-      <Card title={<span style={{ display: "flex", gap: 10, alignItems: "center" }}><Chip icon="store" />App name</span>}>
-        <label className="ka-field"><span>App name</span><input className="ka-input" value={form.display_name} maxLength={80} onChange={(e) => set("display_name", e.target.value)} /></label>
-        <label className="ka-field" style={{ marginBottom: 0 }}><span>Tagline</span><input className="ka-input" value={form.tagline} maxLength={160} placeholder="Fast and reliable data and airtime" onChange={(e) => set("tagline", e.target.value)} /></label>
-      </Card>
-      <Card title={<span style={{ display: "flex", gap: 10, alignItems: "center" }}><Chip icon="palette" tone="violet" />Brand colours</span>}>
-        <div className="ka-grid g3">
+      <FormCard icon="store" title="App name" subtitle="The name and tagline customers see in your app.">
+        <Field label="App name" counter={`${form.display_name.length}/80`}><input className="ka-input" value={form.display_name} maxLength={80} onChange={(e) => set("display_name", e.target.value)} /></Field>
+        <Field label="Tagline" counter={`${form.tagline.length}/160`}><input className="ka-input" value={form.tagline} maxLength={160} placeholder="Fast and reliable data and airtime" onChange={(e) => set("tagline", e.target.value)} /></Field>
+      </FormCard>
+      <FormCard icon="palette" tone="violet" title="Brand colours" subtitle="Used for buttons, headers and highlights in your app.">
+        <div className="ka-grid g3 ka-colors">
           {color("primary_color", "Primary colour")}
           {color("secondary_color", "Secondary colour")}
-          <label className="ka-field" style={{ marginBottom: 0, opacity: .6 }}><span>Accent colour <Soon /></span>
-            <div className="ka-color"><input type="color" disabled value="#4760FF" aria-label="Accent colour (coming soon)" /><input className="ka-input ka-mono" disabled value="#4760FF" /></div>
-            <div className="ka-swatch" style={{ background: "#4760FF" }} />
-          </label>
+          <Field label={<>Accent colour <Soon /></>}>
+            <div className="ka-color" style={{ opacity: .6 }}><input type="color" disabled value="#4760FF" aria-label="Accent colour (coming soon)" /><input className="ka-input ka-mono" disabled value="#4760FF" aria-label="Accent colour HEX code" /></div>
+            <div className="ka-swatch" style={{ background: "#4760FF", opacity: .6 }} />
+          </Field>
         </div>
-      </Card>
+      </FormCard>
     </>}
-    <div className="ka-grid g2" style={{ marginTop: 16, alignItems: "start" }}>
-      <div className="ka-embed"><BusinessLogoUpload businessId={ctx.businessId} onLogoUrlChange={() => {}} /></div>
-      <Card title="Splash image" subtitle="Shown while your app opens.">
-        <Empty icon="image" title="Splash image" text="Custom splash images are coming soon. Your logo is used for now."><div style={{ marginTop: 12 }}><Soon /></div></Empty>
-      </Card>
+    <div className="ka-grid g2 ka-media" style={{ marginTop: 16, alignItems: "stretch" }}>
+      <LogoCard businessId={ctx.businessId} initial={form?.display_name || ctx.overview?.business_name} />
+      <FormCard icon="image" tone="slate" title="Splash image" subtitle="Shown while your app opens." aside={<Soon />}>
+        <div className="ka-upload"><div className="ka-upload-preview"><Icon name="image" /></div><div><button type="button" className="ka-btn is-block" disabled><Icon name="upload" />Choose splash image</button><small>Custom splash images are coming soon. Your logo is used for now.</small></div></div>
+      </FormCard>
     </div>
-    <Card title="Services" subtitle="Choose which services your customers can see">
-      {svcErr && <p className="ka-error" role="alert">{svcErr}</p>}
-      {services.error && <p className="ka-error">{services.error}</p>}
+    <Card title="Services" subtitle="Choose which services your customers can see" className="ka-fcard">
+      <Alerts error={svcErr || services.error} />
       {SERVICES.map((s) => <div className="ka-listrow" key={s.code}>
-        <Chip icon={s.icon} tone="slate" /><div><strong>{s.name}</strong><small>{s.text}</small></div>
+        <Chip icon={s.icon} tone={svc[s.code] ? "indigo" : "slate"} /><div><strong>{s.name}</strong><small>{s.text}</small></div>
         <Switch label={s.name} on={!!svc[s.code]} disabled={services.loading || !!svcBusy} onChange={(v) => void toggle(s.code, v)} />
       </div>)}
       <div className="ka-listrow" style={{ opacity: .6 }}><Chip icon="gift" tone="slate" /><div><strong>Referral</strong><small>Reward customers who invite friends</small></div><Soon /></div>
       <p className="ka-sub">Data and airtime also need a connected supplier and priced plans. Set those up in VTU &amp; Pricing.</p>
     </Card>
-    {form && <div className="ka-embed" style={{ marginTop: 16 }}>
-      <ProviderAppThemeSettings businessId={ctx.businessId} businessName={form.display_name || ctx.overview!.business_name} primaryColor={HEX.test(form.primary_color) ? form.primary_color : "#2563EB"} secondaryColor={HEX.test(form.secondary_color) ? form.secondary_color : "#0F172A"} />
-    </div>}
-    <div className="ka-embed" style={{ marginTop: 16 }}><ProviderContactSettings businessId={ctx.businessId} /></div>
+    {form && <div style={{ marginTop: 16 }}><ThemeCard businessId={ctx.businessId} primaryColor={HEX.test(form.primary_color) ? form.primary_color : "#2563EB"} secondaryColor={HEX.test(form.secondary_color) ? form.secondary_color : "#0F172A"} /></div>}
+    <div style={{ marginTop: 16 }}><ContactCard businessId={ctx.businessId} /></div>
+    {form && <SaveBar note={dirty ? "You have unsaved changes to your app name or colours." : "App name and colours are saved."}>{saveBtn}</SaveBar>}
   </>;
 }
